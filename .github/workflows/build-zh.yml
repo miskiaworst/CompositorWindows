@@ -17,6 +17,31 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Prepare ONNX Runtime 1.30.0 from NuGet
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $imaging = Join-Path $PWD 'dependencies\imaging'
+          $ortDir = Join-Path $imaging 'onnxruntime-win-x64-1.30.0'
+          $nupkg = Join-Path $env:TEMP 'ort-1.30.0.zip'
+          $extract = Join-Path $env:TEMP 'ort-1.30.0-nupkg'
+          Invoke-WebRequest -Uri 'https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.30.0/microsoft.ml.onnxruntime.1.30.0.nupkg' -OutFile $nupkg
+          Expand-Archive -Path $nupkg -DestinationPath $extract -Force
+          New-Item -ItemType Directory -Force (Join-Path $ortDir 'lib'), (Join-Path $ortDir 'include') | Out-Null
+          Copy-Item -Path (Join-Path $extract 'runtimes\win-x64\native\*') -Destination (Join-Path $ortDir 'lib') -Recurse -Force
+          Copy-Item -Path (Join-Path $extract 'build\native\include\*') -Destination (Join-Path $ortDir 'include') -Recurse -Force
+          $zipPath = Join-Path $imaging 'onnxruntime-win-x64-1.30.0.zip'
+          Compress-Archive -Path $ortDir -DestinationPath $zipPath -Force
+          $zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $lockPath = Join-Path $imaging 'lock.json'
+          $lock = Get-Content -LiteralPath $lockPath -Raw | ConvertFrom-Json
+          foreach ($a in $lock.assets) {
+            if ($a.path -eq 'dependencies/imaging/onnxruntime-win-x64-1.30.0.zip') {
+              $a.sha256 = $zipHash
+            }
+          }
+          $lock | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $lockPath -Encoding utf8
+
       - name: Bootstrap dependencies and models
         shell: pwsh
         run: |
