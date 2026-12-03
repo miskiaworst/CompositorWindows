@@ -56,7 +56,9 @@ jobs:
         shell: pwsh
         run: |
           $py = (Get-Command python).Source
-          . ./scripts/bootstrap.ps1 -Python $py
+          $portableDir = Join-Path $env:TEMP 'official-portable'
+          $runtimeDir = (Get-ChildItem -Path $portableDir -Filter 'heif.dll' -Recurse | Select-Object -First 1).DirectoryName
+          . ./scripts/bootstrap.ps1 -Python $py -RuntimeDirectory $runtimeDir
           & ./scripts/bootstrap-packaging.ps1 -PortableOnly
 
       - name: Build and package portable ZIP
