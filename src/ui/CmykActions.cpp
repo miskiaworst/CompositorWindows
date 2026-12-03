@@ -74,10 +74,10 @@ bool MainWindow::reviewCmykImports(const QStringList& paths,ui::RawSettings& set
 }
 void MainWindow::setupCmykActions(QMenu* view){
     auto* menu=view->addMenu("CMYK");
-    auto* proof=action(menu,"Proof Colors",{},[this]{auto* p=current();if(!p||!p->document)return;if(!p->document->cmykProfile){chooseCmykProfile();if(!p->document->cmykProfile){refreshCmykActions();return;}}p->proofColors=!p->proofColors;refreshCmykActions();});
+    auto* proof=action(menu,"校样颜色",{},[this]{auto* p=current();if(!p||!p->document)return;if(!p->document->cmykProfile){chooseCmykProfile();if(!p->document->cmykProfile){refreshCmykActions();return;}}p->proofColors=!p->proofColors;refreshCmykActions();});
     proof->setObjectName("viewCmykProof");proof->setCheckable(true);
-    auto* profile=action(menu,"Load Profile…",{},[this]{chooseCmykProfile();});profile->setObjectName("viewCmykProfile");
-    auto* name=menu->addSection("Profile: none");name->setObjectName("viewCmykProfileName");
+    auto* profile=action(menu,"加载配置文件…",{},[this]{chooseCmykProfile();});profile->setObjectName("viewCmykProfile");
+    auto* name=menu->addSection("配置文件：无");name->setObjectName("viewCmykProfileName");
 }
 void MainWindow::chooseCmykProfile(){
     auto* p=current();if(!p||!p->document||p->importing||p->projectBusy)return;

@@ -20,10 +20,10 @@ QString keysText(const QList<QKeySequence>& keys){QStringList text;for(const aut
 }
 KeyboardShortcutDialog::KeyboardShortcutDialog(QWidget* parent,const CommandRegistry& registry,Commit commit)
     :QDialog(parent),defaults_(registry.defaultShortcuts()),draft_(registry.shortcuts()),commit_(std::move(commit)){
-    setObjectName("keyboardShortcutDialog");setWindowTitle("Keyboard Shortcuts");
+    setObjectName("keyboardShortcutDialog");setWindowTitle("键盘快捷键");
     auto* layout=new QVBoxLayout(this);layout->setContentsMargins(24,22,24,20);layout->setSpacing(12);
-    search_=new QLineEdit;search_->setObjectName("shortcutSearch");search_->setProperty("glassSearch",true);search_->setPlaceholderText("Search commands");search_->setClearButtonEnabled(true);layout->addWidget(search_);
-    list_=new QTreeWidget;list_->setObjectName("shortcutList");list_->setProperty("glassCard",true);list_->setColumnCount(3);list_->setHeaderLabels({"Command","Menu","Shortcut"});list_->setRootIsDecorated(false);list_->setAccessibleName("Commands and shortcuts");
+    search_=new QLineEdit;search_->setObjectName("shortcutSearch");search_->setProperty("glassSearch",true);search_->setPlaceholderText("搜索命令");search_->setClearButtonEnabled(true);layout->addWidget(search_);
+    list_=new QTreeWidget;list_->setObjectName("shortcutList");list_->setProperty("glassCard",true);list_->setColumnCount(3);list_->setHeaderLabels({"命令","菜单","快捷键"});list_->setRootIsDecorated(false);list_->setAccessibleName("命令与快捷键");
     list_->header()->setSectionResizeMode(0,QHeaderView::Stretch);list_->setColumnWidth(1,140);
     for(const auto& item:registry.listCommands()){
         if(!draft_.count(item.id))continue;
@@ -31,16 +31,16 @@ KeyboardShortcutDialog::KeyboardShortcutDialog(QWidget* parent,const CommandRegi
     }
     layout->addWidget(list_,1);
     auto* editor=new QHBoxLayout;
-    primary_=new QKeySequenceEdit;primary_->setObjectName("shortcutPrimary");primary_->setMaximumSequenceLength(1);primary_->setAccessibleName("Shortcut");
-    secondary_=new QKeySequenceEdit;secondary_->setObjectName("shortcutSecondary");secondary_->setMaximumSequenceLength(1);secondary_->setAccessibleName("Alternate shortcut");
-    clear_=new QPushButton("Clear");clear_->setObjectName("shortcutClear");
-    editor->addWidget(new QLabel("Shortcut"));editor->addWidget(primary_,1);editor->addWidget(new QLabel("Alternate"));editor->addWidget(secondary_,1);editor->addWidget(clear_);
+    primary_=new QKeySequenceEdit;primary_->setObjectName("shortcutPrimary");primary_->setMaximumSequenceLength(1);primary_->setAccessibleName("主快捷键");
+    secondary_=new QKeySequenceEdit;secondary_->setObjectName("shortcutSecondary");secondary_->setMaximumSequenceLength(1);secondary_->setAccessibleName("备用快捷键");
+    clear_=new QPushButton("清除");clear_->setObjectName("shortcutClear");
+    editor->addWidget(new QLabel("快捷键"));editor->addWidget(primary_,1);editor->addWidget(new QLabel("备用"));editor->addWidget(secondary_,1);editor->addWidget(clear_);
     layout->addLayout(editor);
     status_=new QLabel;status_->setObjectName("shortcutStatus");status_->setWordWrap(true);layout->addWidget(status_);
     auto* buttons=new QHBoxLayout;
-    auto* restore=new QPushButton("Restore Defaults");restore->setObjectName("shortcutRestoreDefaults");
-    auto* cancel=new QPushButton("Cancel");cancel->setObjectName("shortcutCancel");
-    save_=new QPushButton("Save");save_->setObjectName("shortcutSave");save_->setDefault(true);
+    auto* restore=new QPushButton("恢复默认");restore->setObjectName("shortcutRestoreDefaults");
+    auto* cancel=new QPushButton("取消");cancel->setObjectName("shortcutCancel");
+    save_=new QPushButton("保存");save_->setObjectName("shortcutSave");save_->setDefault(true);
     buttons->addWidget(restore);buttons->addStretch(1);buttons->addWidget(cancel);buttons->addWidget(save_);
     layout->addLayout(buttons);
     for(auto* button:{clear_,restore,cancel,save_})markPill(button);
@@ -84,7 +84,7 @@ void KeyboardShortcutDialog::validate(){
     for(const auto&[id,keys]:draft_)for(const auto& key:keys)if(const auto problem=shortcutProblem(key);!problem.isEmpty()){problems.push_back(label(id)+": "+problem);flagged.insert(id);}
     for(const auto& conflict:findShortcutConflicts(draft_)){
         QStringList names;for(const auto& id:conflict.ids){names.push_back(label(id));flagged.insert(id);}
-        problems.push_back(conflict.key.toString(QKeySequence::NativeText)+" is assigned to "+names.join(" and ")+".");
+        problems.push_back(conflict.key.toString(QKeySequence::NativeText)+" 已被分配给 "+names.join(" 和 ")+"。");
     }
     for(int i=0;i<list_->topLevelItemCount();++i){auto* row=list_->topLevelItem(i);row->setForeground(2,flagged.count(row->data(0,Qt::UserRole).toString())?QBrush(QColor(232,72,72)):list_->palette().text());}
     save_->setEnabled(problems.isEmpty());

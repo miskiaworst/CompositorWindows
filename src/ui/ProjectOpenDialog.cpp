@@ -51,7 +51,7 @@ private:
         HWND dialogWindow=owner_;
         ComPtr<IOleWindow> oleWindow;
         if(SUCCEEDED(dialog->QueryInterface(IID_PPV_ARGS(&oleWindow))))oleWindow->GetWindow(&dialogWindow);
-        MessageBoxW(dialogWindow,L"Select one or more Compositor project folders ending in .comp.",L"Open Compositor Projects",MB_OK|MB_ICONINFORMATION);
+        MessageBoxW(dialogWindow,L"请选择一个或多个以 .comp 结尾的 Compositor 项目文件夹。",L"打开 Compositor 项目",MB_OK|MB_ICONINFORMATION);
         return S_FALSE;
     }
     HWND owner_{};

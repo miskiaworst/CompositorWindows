@@ -101,48 +101,48 @@ void MainWindow::documentSizeDialog(bool imageSize){
     edit(imageSize?"Image Size":"Canvas Size",[&](Document&d){if(imageSize)d=editing::imageResize(d,{int(std::round(draft.width)),int(std::round(draft.height)),resolution.value(),Transform::Sampling(sampling.currentIndex())});else{editing::CanvasSizeOptions options{int(std::round(draft.width)),int(std::round(draft.height)),anchor.currentIndex()};if(extension.isChecked())options.fill=Pixel{uint8_t(fill.red()),uint8_t(fill.green()),uint8_t(fill.blue()),255};d=editing::canvasResize(d,options);}});canvas()->fit();
 }
 void MainWindow::setupDrawingActions(){
-    auto*menu=menuBar()->addMenu("&Canvas");action(menu,"Canvas Size…",{},[this]{documentSizeDialog(false);});action(menu,"Image Size…",{},[this]{documentSizeDialog(true);});
-    action(menu,"Flip Canvas Horizontally",{},[this]{edit("Flip Canvas Horizontal",[](Document&d){d=editing::flipCanvas(d,true);});});action(menu,"Flip Canvas Vertically",{},[this]{edit("Flip Canvas Vertical",[](Document&d){d=editing::flipCanvas(d,false);});});
-    action(menu,"Crop Tool",{},[this]{selectTool(Tool::Crop);refresh(false);});auto*cropApply=action(menu,"Apply Crop",{},[this]{applyCrop();});auto*cropCancel=action(menu,"Cancel Crop",{},[this]{cancelCrop();});
-    auto*bar=addToolBar("Drawing Options");bar->setObjectName("drawingOptions");
+    auto*menu=menuBar()->addMenu("画布");action(menu,"画布大小…",{},[this]{documentSizeDialog(false);});action(menu,"图像大小…",{},[this]{documentSizeDialog(true);});
+    action(menu,"水平翻转画布",{},[this]{edit("水平翻转画布",[](Document&d){d=editing::flipCanvas(d,true);});});action(menu,"垂直翻转画布",{},[this]{edit("垂直翻转画布",[](Document&d){d=editing::flipCanvas(d,false);});});
+    action(menu,"裁剪工具",{},[this]{selectTool(Tool::Crop);refresh(false);});auto*cropApply=action(menu,"应用裁剪",{},[this]{applyCrop();});auto*cropCancel=action(menu,"取消裁剪",{},[this]{cancelCrop();});
+    auto*bar=addToolBar("绘图选项");bar->setObjectName("drawingOptions");
     // The tool, apply and cancel commands stay in the bar for their command ids and shortcuts; the titles and options below are what the bar shows.
     const auto commandInBar=[&](const char* text,const char* group,const char* commandName,std::function<void()> run){auto*item=bar->addAction(text);bindCommand(item,group,commandName,std::move(run));commands_->releaseShortcut(item);item->setVisible(false);return item;};
-    commandInBar("Gradient (G)","Tools","Gradient (G)",[this]{selectTool(Tool::Gradient);refresh(false);});
-    ui::addToolbarTitle(bar,"Gradient","gradientTitle");
-    auto*gradientShape=new ui::SegmentedControl({"Linear","Radial"});gradientShape->setObjectName("gradientShape");gradientShape->setAccessibleName("Gradient shape");gradientShape->setToolTip("Linear runs along the line; Radial spreads out from the start point");bar->addWidget(gradientShape);gradientShape->changed=[this](int i){gradientSettings_.shape=editing::GradientShape(i);refreshGradient();};
-    auto*swatch=new ui::GradientSwatch;swatch->setObjectName("gradientSwatch");swatch->setAccessibleName("Gradient preview");bar->addWidget(swatch);
-    auto*style=ui::addDropdown(bar,"gradientStyle","Gradient colors",{"Foreground to Background","Foreground to Transparent"});style->useGlassPopup();style->setCurrentIndex(1);connect(style,&QComboBox::currentIndexChanged,this,[this](int i){gradientSettings_.style=editing::GradientStyle(i);refreshGradient();refreshShapeControls();});
-    auto*reverse=ui::addOptionCheck(bar,"Reverse","gradientReverse");connect(reverse,&QCheckBox::toggled,this,[this](bool v){gradientSettings_.reversed=v;refreshGradient();refreshShapeControls();});
-    auto*opacitySlider=ui::makeOptionSlider("gradientOpacitySlider","Gradient opacity slider",1,100);
-    auto*opacity=ui::makeNumberField(1,100,100,"Gradient opacity");opacity->setObjectName("gradientOpacity");opacity->releaseFocus=[this]{if(canvas())canvas()->setFocus();};
+    commandInBar("渐变 (G)","工具","渐变 (G)",[this]{selectTool(Tool::Gradient);refresh(false);});
+    ui::addToolbarTitle(bar,"渐变","gradientTitle");
+    auto*gradientShape=new ui::SegmentedControl({"线性","径向"});gradientShape->setObjectName("gradientShape");gradientShape->setAccessibleName("渐变形状");gradientShape->setToolTip("线性沿直线方向渐变；径向从起点向外扩散");bar->addWidget(gradientShape);gradientShape->changed=[this](int i){gradientSettings_.shape=editing::GradientShape(i);refreshGradient();};
+    auto*swatch=new ui::GradientSwatch;swatch->setObjectName("gradientSwatch");swatch->setAccessibleName("渐变预览");bar->addWidget(swatch);
+    auto*style=ui::addDropdown(bar,"gradientStyle","渐变颜色",{"前景色到背景色","前景色到透明"});style->useGlassPopup();style->setCurrentIndex(1);connect(style,&QComboBox::currentIndexChanged,this,[this](int i){gradientSettings_.style=editing::GradientStyle(i);refreshGradient();refreshShapeControls();});
+    auto*reverse=ui::addOptionCheck(bar,"反向","gradientReverse");connect(reverse,&QCheckBox::toggled,this,[this](bool v){gradientSettings_.reversed=v;refreshGradient();refreshShapeControls();});
+    auto*opacitySlider=ui::makeOptionSlider("gradientOpacitySlider","渐变不透明度滑块",1,100);
+    auto*opacity=ui::makeNumberField(1,100,100,"渐变不透明度");opacity->setObjectName("gradientOpacity");opacity->releaseFocus=[this]{if(canvas())canvas()->setFocus();};
     ui::setScrubDefault(opacity,editing::GradientSettings{}.opacity*100);
-    ui::addToolbarGroup(bar,{ui::makeCaption("Opacity"),opacitySlider,opacity,ui::makeCaption("%")},"gradientOpacityGroup");
+    ui::addToolbarGroup(bar,{ui::makeCaption("不透明度"),opacitySlider,opacity,ui::makeCaption("%")},"gradientOpacityGroup");
     connect(opacity,&QDoubleSpinBox::valueChanged,this,[this,opacitySlider](double v){{const QSignalBlocker block(opacitySlider);opacitySlider->setValue(int(std::lround(v)));}gradientSettings_.opacity=v/100;refreshGradient();});
     connect(opacitySlider,&QSlider::valueChanged,opacity,[opacity](int v){opacity->setValue(v);});
     auto*gradientSpacer=new QWidget;gradientSpacer->setObjectName("gradientSpacer");gradientSpacer->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);bar->addWidget(gradientSpacer);
-    auto*cancel=commandInBar("Cancel Gradient","Drawing Options","Cancel Gradient",[this]{cancelGradient();});cancel->setObjectName("cancelGradient");
-    auto*apply=commandInBar("Apply Gradient","Drawing Options","Apply Gradient",[this]{applyGradient();});apply->setObjectName("applyGradient");
-    ui::addCommandPill(bar,"Cancel","gradientCancelButton",cancel,false);ui::addCommandPill(bar,"Apply","gradientApplyButton",apply,true);
-    commandInBar("Shape (U)","Tools","Shape (U)",[this]{selectTool(Tool::Shape);refresh(false);});
-    ui::addToolbarTitle(bar,"Shape","shapeTitle");
-    auto*kind=new ui::SegmentedControl({"Rectangle","Ellipse","Line"});kind->setObjectName("shapeKind");kind->setAccessibleName("Shape kind");bar->addWidget(kind);kind->changed=[this](int i){if(refreshing_)return;cancelShape();shapeStyle_.kind=editing::ShapeKind(i);applyShapeStyleToSelection();finishShapeStyleEdit();refresh(false,false);};
+    auto*cancel=commandInBar("取消渐变","绘图选项","取消渐变",[this]{cancelGradient();});cancel->setObjectName("cancelGradient");
+    auto*apply=commandInBar("应用渐变","绘图选项","应用渐变",[this]{applyGradient();});apply->setObjectName("applyGradient");
+    ui::addCommandPill(bar,"取消","gradientCancelButton",cancel,false);ui::addCommandPill(bar,"应用","gradientApplyButton",apply,true);
+    commandInBar("形状 (U)","工具","形状 (U)",[this]{selectTool(Tool::Shape);refresh(false);});
+    ui::addToolbarTitle(bar,"形状","shapeTitle");
+    auto*kind=new ui::SegmentedControl({"矩形","椭圆","直线"});kind->setObjectName("shapeKind");kind->setAccessibleName("形状类型");bar->addWidget(kind);kind->changed=[this](int i){if(refreshing_)return;cancelShape();shapeStyle_.kind=editing::ShapeKind(i);applyShapeStyleToSelection();finishShapeStyleEdit();refresh(false,false);};
     const auto shapeNumber=[this](const char* objectName,const char* accessibleName,double minimum,double maximum,int decimals){auto*field=ui::makeNumberField(minimum,maximum,minimum,accessibleName,decimals);field->setObjectName(objectName);field->releaseFocus=[this]{if(canvas())canvas()->setFocus();};connect(field,&QDoubleSpinBox::editingFinished,this,[this]{finishShapeStyleEdit();});return field;};
     // The fill well edits the selected shape; with none selected it sets the color of the next shape, like the Brush color.
-    auto*fill=new ui::ColorWell;fill->setObjectName("shapeFillColor");fill->setAccessibleName("Shape color");
+    auto*fill=new ui::ColorWell;fill->setObjectName("shapeFillColor");fill->setAccessibleName("形状颜色");
     connect(fill,&QAbstractButton::clicked,this,[this]{
         const auto* layer=active();
         const bool shapeLayer=layer&&!layer->shapeJson.empty();
         QColor initial=foreground_;
         if(shapeLayer){const auto stored=editing::decodeShapeStyle(layer->shapeJson);initial=QColor::fromRgbF(stored.red,stored.green,stored.blue);}
-        const auto color=QColorDialog::getColor(initial,this,"Fill color");
+        const auto color=QColorDialog::getColor(initial,this,"填充颜色");
         if(!color.isValid())return;
         if(shapeLayer){background_=color;finishShapeStyleEdit();applyShapeStyleToSelection(std::nullopt,color);finishShapeStyleEdit();}
         else foreground_=color;
         refreshGradient();refresh(false,false);
     });
-    ui::addToolbarGroup(bar,{ui::makeCaption("Fill"),fill},"shapeFillGroup");
-    auto*stroke=ui::addOptionCheck(bar,"Stroke","shapeStroke");connect(stroke,&QCheckBox::toggled,this,[this](bool v){shapeStyle_.strokeEnabled=v;applyShapeStyleToSelection();finishShapeStyleEdit();refresh(false,false);});
-    auto*strokeColor=new ui::ColorWell;strokeColor->setObjectName("shapeStrokeColor");strokeColor->setAccessibleName("Stroke color");connect(strokeColor,&QAbstractButton::clicked,this,[this]{const auto color=QColorDialog::getColor(QColor::fromRgbF(shapeStyle_.strokeRed,shapeStyle_.strokeGreen,shapeStyle_.strokeBlue),this,"Stroke color");if(color.isValid()){shapeStyle_.strokeRed=color.redF();shapeStyle_.strokeGreen=color.greenF();shapeStyle_.strokeBlue=color.blueF();applyShapeStyleToSelection();finishShapeStyleEdit();}});
+    ui::addToolbarGroup(bar,{ui::makeCaption("填充"),fill},"shapeFillGroup");
+    auto*stroke=ui::addOptionCheck(bar,"描边","shapeStroke");connect(stroke,&QCheckBox::toggled,this,[this](bool v){shapeStyle_.strokeEnabled=v;applyShapeStyleToSelection();finishShapeStyleEdit();refresh(false,false);});
+    auto*strokeColor=new ui::ColorWell;strokeColor->setObjectName("shapeStrokeColor");strokeColor->setAccessibleName("描边颜色");connect(strokeColor,&QAbstractButton::clicked,this,[this]{const auto color=QColorDialog::getColor(QColor::fromRgbF(shapeStyle_.strokeRed,shapeStyle_.strokeGreen,shapeStyle_.strokeBlue),this,"描边颜色");if(color.isValid()){shapeStyle_.strokeRed=color.redF();shapeStyle_.strokeGreen=color.greenF();shapeStyle_.strokeBlue=color.blueF();applyShapeStyleToSelection();finishShapeStyleEdit();}});
     bar->addWidget(strokeColor);
     // A caption, a slider and a number field that edit one value; the slider covers the usual range, the field the whole one.
     const auto shapeSliderField=[&](const char* caption,const char* groupName,const char* numberName,const char* accessibleName,double minimum,double maximum,int decimals,int sliderMaximum,double original,std::function<void(double)> apply){
@@ -155,15 +155,15 @@ void MainWindow::setupDrawingActions(){
         ui::addToolbarGroup(bar,{ui::makeCaption(caption),slider,field},groupName);
     };
     // Order of the bar: Fill, Stroke, Width, Radius, Smooth Corners; a line shows Width, Style and Cap instead.
-    shapeSliderField("Width","shapeStrokeGroup","shapeStrokeWidth","Stroke width",.1,500,1,50,editing::ShapeStyle{}.strokeWidth,[this](double v){shapeStyle_.strokeWidth=v;applyShapeStyleToSelection();});
-    shapeSliderField("Width","shapeLineWidthGroup","shapeLineWidth","Line width",.1,500,1,50,editing::ShapeStyle{}.lineWidth,[this](double v){shapeStyle_.lineWidth=v;applyShapeStyleToSelection();});
-    auto*lineStyle=new ui::CapsuleDropdown;lineStyle->useGlassPopup();lineStyle->setObjectName("shapeLineStyle");lineStyle->setAccessibleName("Line style");lineStyle->addItems({"Solid","Dashed","Long Dash","Dash Dot","Long Dash Dot","Dotted"});connect(lineStyle,&QComboBox::currentIndexChanged,this,[this](int i){if(refreshing_)return;finishShapeStyleEdit();shapeStyle_.lineStyle=editing::ShapeLineStyle(i);applyShapeStyleToSelection();finishShapeStyleEdit();refresh(false,false);});
-    ui::addToolbarGroup(bar,{ui::makeCaption("Style"),lineStyle},"shapeLineStyleGroup");
-    auto*lineCap=new ui::CapsuleDropdown;lineCap->useGlassPopup();lineCap->setObjectName("shapeLineCap");lineCap->setAccessibleName("Line cap");lineCap->addItems({"Round","Square"});connect(lineCap,&QComboBox::currentIndexChanged,this,[this](int i){if(refreshing_)return;finishShapeStyleEdit();shapeStyle_.lineCap=editing::ShapeLineCap(i);applyShapeStyleToSelection();finishShapeStyleEdit();refresh(false,false);});
-    ui::addToolbarGroup(bar,{ui::makeCaption("Cap"),lineCap},"shapeLineCapGroup");
-    shapeSliderField("Radius","shapeCornerRadiusGroup","shapeCornerRadius","Corner radius",0,5000,0,200,editing::ShapeStyle{}.cornerRadius,[this](double v){shapeStyle_.cornerRadius=v;applyShapeStyleToSelection();refreshShapeControls();});
-    auto*smoothing=ui::addOptionCheck(bar,"Smooth Corners","shapeSmoothing");
-    smoothing->setToolTip("Smooth the transitions into rounded corners. Requires a corner radius above zero.");
+    shapeSliderField("宽度","shapeStrokeGroup","shapeStrokeWidth","描边宽度",.1,500,1,50,editing::ShapeStyle{}.strokeWidth,[this](double v){shapeStyle_.strokeWidth=v;applyShapeStyleToSelection();});
+    shapeSliderField("宽度","shapeLineWidthGroup","shapeLineWidth","线条宽度",.1,500,1,50,editing::ShapeStyle{}.lineWidth,[this](double v){shapeStyle_.lineWidth=v;applyShapeStyleToSelection();});
+    auto*lineStyle=new ui::CapsuleDropdown;lineStyle->useGlassPopup();lineStyle->setObjectName("shapeLineStyle");lineStyle->setAccessibleName("线条样式");lineStyle->addItems({"实线","虚线","长虚线","点划线","长点划线","点线"});connect(lineStyle,&QComboBox::currentIndexChanged,this,[this](int i){if(refreshing_)return;finishShapeStyleEdit();shapeStyle_.lineStyle=editing::ShapeLineStyle(i);applyShapeStyleToSelection();finishShapeStyleEdit();refresh(false,false);});
+    ui::addToolbarGroup(bar,{ui::makeCaption("样式"),lineStyle},"shapeLineStyleGroup");
+    auto*lineCap=new ui::CapsuleDropdown;lineCap->useGlassPopup();lineCap->setObjectName("shapeLineCap");lineCap->setAccessibleName("端点");lineCap->addItems({"圆头","方头"});connect(lineCap,&QComboBox::currentIndexChanged,this,[this](int i){if(refreshing_)return;finishShapeStyleEdit();shapeStyle_.lineCap=editing::ShapeLineCap(i);applyShapeStyleToSelection();finishShapeStyleEdit();refresh(false,false);});
+    ui::addToolbarGroup(bar,{ui::makeCaption("端点"),lineCap},"shapeLineCapGroup");
+    shapeSliderField("圆角","shapeCornerRadiusGroup","shapeCornerRadius","圆角半径",0,5000,0,200,editing::ShapeStyle{}.cornerRadius,[this](double v){shapeStyle_.cornerRadius=v;applyShapeStyleToSelection();refreshShapeControls();});
+    auto*smoothing=ui::addOptionCheck(bar,"平滑圆角","shapeSmoothing");
+    smoothing->setToolTip("平滑过渡为圆角，需要圆角半径大于零。");
     connect(smoothing,&QCheckBox::toggled,this,[this](bool enabled){
         if(refreshing_)return;
         finishShapeStyleEdit();
@@ -171,10 +171,10 @@ void MainWindow::setupDrawingActions(){
         applyShapeStyleToSelection(enabled);
         finishShapeStyleEdit();
     });
-    auto*restyle=commandInBar("Update Shape Style","Drawing Options","Update Shape Style",[this]{
+    auto*restyle=commandInBar("更新形状样式","绘图选项","更新形状样式",[this]{
         finishShapeStyleEdit();
         if(!active()||active()->shapeJson.empty())return;
-        edit("Shape Style",[&](Document&){
+        edit("形状样式",[&](Document&){
             auto style=shapeStyle_;
             const auto stored=editing::decodeShapeStyle(active()->shapeJson);
             if(style.kind==editing::ShapeKind::Line&&stored.kind==editing::ShapeKind::Line){style.startX=stored.startX;style.startY=stored.startY;style.endX=stored.endX;style.endY=stored.endY;}
@@ -185,18 +185,18 @@ void MainWindow::setupDrawingActions(){
             *active()=editing::restyleShape(*active(),style);
         });
     });
-    ui::addCommandPill(bar,"Update Shape Style","shapeRestyleButton",restyle,false);
-    ui::addToolbarTitle(bar,"Crop","cropTitle");
-    auto* ratioLabel=ui::addToolbarCaption(bar,"Ratio","cropRatioLabel");
-    auto*cropRatioControl=ui::addDropdown(bar,"cropRatioChoice","Crop ratio");cropRatioControl->useGlassPopup();
+    ui::addCommandPill(bar,"更新形状样式","shapeRestyleButton",restyle,false);
+    ui::addToolbarTitle(bar,"裁剪","cropTitle");
+    auto* ratioLabel=ui::addToolbarCaption(bar,"比例","cropRatioLabel");
+    auto*cropRatioControl=ui::addDropdown(bar,"cropRatioChoice","裁剪比例");cropRatioControl->useGlassPopup();
     ratioLabel->setBuddy(cropRatioControl);
     // Groups are drawn by the capsule dropdown's own delegate: a flagged item starts a new group under a thin line, not a separator row.
     cropRatioControl->addItems({"Free","Canvas","1:1","4:3","16:9","2.39:1","3:4","9:16"});
     for(const char* groupStart:{"1:1","4:3","3:4"})cropRatioControl->setItemData(cropRatioControl->findText(groupStart),true,Qt::UserRole+1);
-    const int customActionIndex=cropRatioControl->count();cropRatioControl->addItem("Custom…");cropRatioControl->setItemData(customActionIndex,"crop-custom-action",Qt::UserRole);cropRatioControl->setItemData(customActionIndex,true,Qt::UserRole+1);
+    const int customActionIndex=cropRatioControl->count();cropRatioControl->addItem("自定义…");cropRatioControl->setItemData(customActionIndex,"crop-custom-action",Qt::UserRole);cropRatioControl->setItemData(customActionIndex,true,Qt::UserRole+1);
     connect(cropRatioControl,&QComboBox::currentTextChanged,this,[this](const QString& value){
         if(refreshing_)return;
-        if(value=="Custom…"){
+        if(value=="自定义…"){
             const auto initial=customCropRatioChoice(cropRatioChoice_)?cropRatioChoice_:QString("4:5");
             if(auto custom=customCropRatioDialog(this,initial)){cropRatioChoice_=*custom;changeCropRatio();}else refreshCropControls();
             return;
@@ -208,12 +208,12 @@ void MainWindow::setupDrawingActions(){
     cropSpacer->setObjectName("cropSpacer");
     cropSpacer->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);
     bar->addWidget(cropSpacer);
-    ui::addCommandPill(bar,"Cancel","cropCancelButton",cropCancel,false);
-    ui::addCommandPill(bar,"Apply Crop","cropApplyButton",cropApply,true);
-    auto*background=bar->addAction("Background Color");background->setVisible(false);bindCommand(background,"Tools","Background",[this]{
+    ui::addCommandPill(bar,"取消","cropCancelButton",cropCancel,false);
+    ui::addCommandPill(bar,"应用裁剪","cropApplyButton",cropApply,true);
+    auto*background=bar->addAction("背景色");background->setVisible(false);bindCommand(background,"工具","背景色",[this]{
         QColor initial=background_;
         if(tool_==Tool::Shape)if(const auto* layer=active();layer&&!layer->shapeJson.empty()){const auto stored=editing::decodeShapeStyle(layer->shapeJson);initial=QColor::fromRgbF(stored.red,stored.green,stored.blue);}
-        const auto color=QColorDialog::getColor(initial,this,"Background color");
+        const auto color=QColorDialog::getColor(initial,this,"背景色");
         if(!color.isValid())return;
         background_=color;
         if(tool_==Tool::Shape){finishShapeStyleEdit();applyShapeStyleToSelection(std::nullopt,color);finishShapeStyleEdit();}

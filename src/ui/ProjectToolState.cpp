@@ -107,7 +107,7 @@ void MainWindow::restoreToolState(const EditorProject& project) {
     check(this,"transformAutoSelect","transformOptions","Auto Select",autoSelectLayers_);
     check(this,"transformShowControls","transformOptions","Show Controls",transformControls_);
     check(this,"transformSnapping","transformOptions","Snap",snapPolicy_.enabled);
-    for(auto* item:findChildren<QAction*>())if(item->objectName()=="pixelGrid"||item->text()=="Pixel Grid"){const QSignalBlocker blocker(item);item->setChecked(state.showPixelGrid);}
+    for(auto* item:findChildren<QAction*>())if(item->objectName()=="pixelGrid"||item->text()=="像素网格"){const QSignalBlocker blocker(item);item->setChecked(state.showPixelGrid);}
     // These existing refreshers block signals and read the newly selected project
     // for clone source/alignment and layer eligibility.
     refreshBrushControls();refreshRetouchControls();refreshSnapControls();

@@ -40,21 +40,21 @@ protected:
 }
 void MainWindow::setupPaletteControls(QWidget* tools){
     std::array<QAction*,4> actions{};
-    const std::array<const char*,4> labels{"Foreground","Background","Swap (X)","Default (D)"};
+    const std::array<const char*,4> labels{"前景色","背景色","切换颜色 (X)","默认颜色 (D)"};
     for(size_t index=0;index<actions.size();++index){
         auto* item=new QAction(labels[index],this);actions[index]=item;
-        bindCommand(item,"Tools",labels[index],[this,index]{if(index<2)openPalette(index==1);else if(index==2)swapPalette();else resetPalette();});addAction(item);
+        bindCommand(item,"工具",labels[index],[this,index]{if(index<2)openPalette(index==1);else if(index==2)swapPalette();else resetPalette();});addAction(item);
     }
     paletteSwatches_=new ui::PaletteSwatches(actions,tools);
     // The Eyedropper has one option: whether the sampling ring follows the pointer.
-    auto* eyedropperBar=addToolBar("Eyedropper Options");eyedropperBar->setObjectName("eyedropperOptions");
-    ui::addToolbarTitle(eyedropperBar,"Eyedropper","eyedropperTitle");
-    auto* sampleRing=ui::addOptionCheck(eyedropperBar,"Sample Ring","eyedropperSampleRing",showSampleRing_);
+    auto* eyedropperBar=addToolBar("吸管选项");eyedropperBar->setObjectName("eyedropperOptions");
+    ui::addToolbarTitle(eyedropperBar,"吸管","eyedropperTitle");
+    auto* sampleRing=ui::addOptionCheck(eyedropperBar,"取样环","eyedropperSampleRing",showSampleRing_);
     connect(sampleRing,&QCheckBox::toggled,this,[this](bool on){showSampleRing_=on;});
     // The Zoom bar shows the view as a percentage of actual pixels (100 is one display pixel per document pixel) and edits it around the view center.
-    auto* zoomBar=addToolBar("Zoom Options");zoomBar->setObjectName("zoomOptions");
-    ui::addToolbarTitle(zoomBar,"Zoom","zoomTitle");
-    auto* zoomField=ui::makeNumberField(1,3200,100,"Zoom percentage",0);zoomField->setObjectName("zoomPercent");zoomField->releaseFocus=[this]{if(canvas())canvas()->setFocus();};zoomField->setKeyboardTracking(false);
+    auto* zoomBar=addToolBar("缩放选项");zoomBar->setObjectName("zoomOptions");
+    ui::addToolbarTitle(zoomBar,"缩放","zoomTitle");
+    auto* zoomField=ui::makeNumberField(1,3200,100,"缩放百分比",0);zoomField->setObjectName("zoomPercent");zoomField->releaseFocus=[this]{if(canvas())canvas()->setFocus();};zoomField->setKeyboardTracking(false);
     // The field rounds to a whole percent: a view at 100.4% already reads 100, so the reset also sets the view itself.
     ui::setScrubDefault(zoomField,100,[this]{if(canvas())canvas()->zoomAt(1,canvas()->contentRect().center());});
     ui::addToolbarGroup(zoomBar,{zoomField,ui::makeCaption("%")},"zoomPercentGroup");

@@ -107,7 +107,7 @@ public:
 }
 QDockWidget* MainWindow::setupLayersDock() {
     namespace t = ui::layer_panel;
-    auto* dock = new QDockWidget("Layers", this);
+    auto* dock = new QDockWidget("图层", this);
     dock->setObjectName("layersDock");
     auto* header = new QWidget(dock);
     header->setObjectName("layersHeader");
@@ -116,7 +116,7 @@ QDockWidget* MainWindow::setupLayersDock() {
     auto* headerLayout = new QHBoxLayout(header);
     headerLayout->setContentsMargins(t::headerLeading, t::headerVertical, t::headerTrailing, t::headerVertical);
     headerLayout->setSpacing(t::headerSpacing);
-    auto* title = new QLabel("Layers", header);
+    auto* title = new QLabel("图层", header);
     title->setObjectName("layersTitle");
     title->setFont(ui::layerPanelFont(t::titleFont, QFont::DemiBold));
     title->setStyleSheet(QString("QLabel { background: transparent; color: %1; font-family: '%2'; font-size: %3px; }")
@@ -128,13 +128,13 @@ QDockWidget* MainWindow::setupLayersDock() {
     searchField->hide();
     auto* searchButton = new ui::IconButton("search", header);
     searchButton->setObjectName("layerSearchButton");
-    searchButton->setAccessibleName("Search layers");
-    searchButton->setToolTip("Search layers by name");
+    searchButton->setAccessibleName("搜索图层");
+    searchButton->setToolTip("按名称搜索图层");
     auto* selected = new ui::IconButton("list-checks", header);
     selected->setObjectName("layerSelectedFilter");
     selected->setCheckable(true);
-    selected->setAccessibleName("Show selected layers only");
-    selected->setToolTip("Show selected layers only");
+    selected->setAccessibleName("仅显示所选图层");
+    selected->setToolTip("仅显示所选图层");
     headerLayout->addWidget(title, 1);
     headerLayout->addWidget(searchField, 1);
     headerLayout->addWidget(searchButton);
@@ -155,16 +155,16 @@ QDockWidget* MainWindow::setupLayersDock() {
         searchField->hide();
         title->show();
         searchButton->setSymbol("search");
-        searchButton->setAccessibleName("Search layers");
-        searchButton->setToolTip("Search layers by name");
+        searchButton->setAccessibleName("搜索图层");
+        searchButton->setToolTip("按名称搜索图层");
     };
     connect(searchButton, &QToolButton::clicked, this, [search, searchField, title, searchButton, closeSearch] {
         if (!searchField->isHidden()) { closeSearch(); return; }
         title->hide();
         searchField->show();
         searchButton->setSymbol("x");
-        searchButton->setAccessibleName("Close layer search");
-        searchButton->setToolTip("Close layer search");
+        searchButton->setAccessibleName("关闭图层搜索");
+        searchButton->setToolTip("关闭图层搜索");
         search->setFocus();
     });
     auto* escape = new QShortcut(QKeySequence(Qt::Key_Escape), search);
@@ -194,7 +194,7 @@ QDockWidget* MainWindow::setupLayersDock() {
     auto* blendRow = new QHBoxLayout;
     blendRow->setContentsMargins(0, 0, 0, 0);
     blendRow->setSpacing(t::appearanceSpacing);
-    auto* blendLabel = new QLabel("Blend", appearance);
+    auto* blendLabel = new QLabel("混合", appearance);
     blendLabel->setObjectName("layerBlendLabel");
     blendLabel->setFont(ui::layerPanelFont(t::captionFont));
     blendLabel->setStyleSheet(QString("QLabel { color: %1; font-family: '%2'; font-size: %3px; }")
@@ -203,9 +203,14 @@ QDockWidget* MainWindow::setupLayersDock() {
     blendPicker->useGlassPopup();
     blend_ = blendPicker;
     blend_->setObjectName("layerBlend");
-    blend_->setAccessibleName("Layer blend mode");
-    for (size_t index = 0; index < blendNames.size(); ++index) {
-        blend_->addItem(blendNames[index], int(index));
+    blend_->setAccessibleName("图层混合模式");
+    static constexpr std::array<const char*, 24> blendDisplayNames{
+        "正常", "正片叠底", "滤色", "叠加", "变暗", "变亮", "差值", "颜色减淡",
+        "颜色加深", "色相", "饱和度", "颜色", "明度", "线性加深", "线性减淡",
+        "柔光", "强光", "亮光", "线性光", "点光", "实色混合", "排除", "减去", "划分"
+    };
+    for (size_t index = 0; index < blendDisplayNames.size(); ++index) {
+        blend_->addItem(blendDisplayNames[index], int(index));
         if (index == 1 || index == 4 || index == 6 || index == 9 || index == 13 || index == 21)
             blend_->setItemData(int(index), true, Qt::UserRole + 1);
     }
@@ -330,11 +335,11 @@ void MainWindow::setupLayerFooter() {
         row->addWidget(button);
         return button;
     };
-    addButton("square-plus", "layerAddButton", "New blank layer", "New blank layer (Ctrl+Shift+N)",
+    addButton("square-plus", "layerAddButton", "新建空白图层", "新建空白图层 (Ctrl+Shift+N)",
               [this] { newBlankLayer(); });
-    addButton("folder-plus", "layerGroupButton", "Group", "Group selected layers (Ctrl+G)",
+    addButton("folder-plus", "layerGroupButton", "编组", "编组所选图层 (Ctrl+G)",
               [this] { layerCommand(1); });
-    addButton("panel-top", "layerAddMaskButton", "Add Mask", "Add layer mask",
+    addButton("panel-top", "layerAddMaskButton", "添加蒙版", "添加图层蒙版",
               [this] { maskCommand(int(ui::MaskCommand::AddReveal)); });
     auto addMenu = [footer, row](const QString& symbol, const QString& name, const QString& label,
                                  const QString& tip, const QString& menuName) {
@@ -349,10 +354,10 @@ void MainWindow::setupLayerFooter() {
         row->addWidget(button);
         return button;
     };
-    auto* adjustmentButton = addMenu("circle", "layerAdjustmentButton", "New adjustment layer",
-                                     "New adjustment layer", "layerAdjustmentFooterMenu");
-    auto* filterButton = addMenu("checker-circle", "layerFilterLayerButton", "New filter layer",
-                                 "New filter layer", "layerFilterLayerFooterMenu");
+    auto* adjustmentButton = addMenu("circle", "layerAdjustmentButton", "新建调整图层",
+                                     "新建调整图层", "layerAdjustmentFooterMenu");
+    auto* filterButton = addMenu("checker-circle", "layerFilterLayerButton", "新建滤镜图层",
+                                 "新建滤镜图层", "layerFilterLayerFooterMenu");
     auto* adjustmentMenu = adjustmentButton->menu();
     auto* filterMenu = filterButton->menu();
     // Select the registered live-adjustment commands by ID, in their menu order, so
@@ -376,15 +381,15 @@ void MainWindow::setupLayerFooter() {
         for (auto* action : menu->actions()) connect(action, &QAction::enabledChanged, button, sync);
         sync();
     }
-    auto* effectsMenu = addMenu("sparkles", "layerEffectsButton", "Effects", "Add layer effect", "layerEffectsMenu")->menu();
-    const std::pair<const char*, int> effects[]{{"Stroke", 0}, {"Drop Shadow", 1}, {"Color Overlay", 2},
-        {"Inner Shadow", 3}, {"Outer Glow", 4}, {"Inner Glow", 5}};
+    auto* effectsMenu = addMenu("sparkles", "layerEffectsButton", "效果", "添加图层效果", "layerEffectsMenu")->menu();
+    const std::pair<const char*, int> effects[]{{"描边", 0}, {"投影", 1}, {"颜色叠加", 2},
+        {"内阴影", 3}, {"外发光", 4}, {"内发光", 5}};
     for (const auto& effect : effects) {
         auto* item = effectsMenu->addAction(effect.first);
-        bindCommand(item, "Effects", effect.first, [this, kind = effect.second] { editLayerEffect(kind); });
+        bindCommand(item, "效果", effect.first, [this, kind = effect.second] { editLayerEffect(kind); });
     }
     row->addStretch();
-    addButton("trash", "layerDeleteButton", "Delete", "Delete selected layer", [this] {
+    addButton("trash", "layerDeleteButton", "删除", "删除所选图层", [this] {
         auto* project = current();
         if (project && project->maskSelected && layerSelection().ids.size() == 1)
             maskCommand(int(ui::MaskCommand::Delete));
@@ -398,7 +403,7 @@ void MainWindow::refreshLayerFooterTooltips() {
     if (!button) return;
     const auto* project = current();
     const auto count = project ? project->selected.size() : 0;
-    button->setToolTip(project && project->maskSelected && count == 1 ? "Delete layer mask"
-        : count > 1 ? "Delete selected layers" : "Delete selected layer");
+    button->setToolTip(project && project->maskSelected && count == 1 ? "删除图层蒙版"
+        : count > 1 ? "删除所选图层" : "删除所选图层");
 }
 }

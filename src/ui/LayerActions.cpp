@@ -198,12 +198,12 @@ void MainWindow::layerCommand(int command){
     }
 }
 void MainWindow::setupLayerActions(){
-    QMenu*menu=nullptr;for(auto*a:menuBar()->actions())if(a->text()=="&Layer")menu=a->menu();if(!menu)return;
-    action(menu,"New Group",{},[this]{layerCommand(0);});action(menu,"Group Selected",QKeySequence("Ctrl+G"),[this]{layerCommand(1);});action(menu,"Ungroup",QKeySequence("Shift+Ctrl+G"),[this]{layerCommand(13);});action(menu,"Move Out of Group",{},[this]{layerCommand(2);});
-    action(menu,"Text Layer…",{},[this]{if(!current()||!current()->document)return;selectTool(Tool::Text);beginText({32,32},true);});
-    action(menu,"Create / Release Clipping Mask",QKeySequence("Ctrl+Alt+G"),[this]{layerCommand(7);});action(menu,"Merge Layers",QKeySequence("Ctrl+E"),[this]{layerCommand(8);});action(menu,"Copy Layer to Project…",{},[this]{layerCommand(9);});
-    action(menu,"Convert HDR to 16-Bit…",{},[this]{layerCommand(14);});
-    action(menu,"Convert to 16-Bit",{},[this]{layerCommand(16);});action(menu,"Convert to 8-Bit",{},[this]{layerCommand(17);});
+    QMenu*menu=nullptr;for(auto*a:menuBar()->actions())if(a->text()=="图层")menu=a->menu();if(!menu)return;
+    action(menu,"新建组",{},[this]{layerCommand(0);});action(menu,"编组选中图层",QKeySequence("Ctrl+G"),[this]{layerCommand(1);});action(menu,"取消编组",QKeySequence("Shift+Ctrl+G"),[this]{layerCommand(13);});action(menu,"移出组",{},[this]{layerCommand(2);});
+    action(menu,"文字图层…",{},[this]{if(!current()||!current()->document)return;selectTool(Tool::Text);beginText({32,32},true);});
+    action(menu,"创建/释放剪贴蒙版",QKeySequence("Ctrl+Alt+G"),[this]{layerCommand(7);});action(menu,"合并图层",QKeySequence("Ctrl+E"),[this]{layerCommand(8);});action(menu,"复制图层到项目…",{},[this]{layerCommand(9);});
+    action(menu,"将 HDR 转换为 16 位…",{},[this]{layerCommand(14);});
+    action(menu,"转换为 16 位",{},[this]{layerCommand(16);});action(menu,"转换为 8 位",{},[this]{layerCommand(17);});
     ui::LayerPanelController::Host host;
     host.dragOwner=[this]()->QObject*{auto*p=current();return p?p->canvas:nullptr;};
     host.deliverExternalDrop=[this](const QMimeData* mime,QPoint global,Qt::KeyboardModifiers modifiers,bool drop){

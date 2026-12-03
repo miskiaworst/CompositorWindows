@@ -85,7 +85,7 @@ CommandPalette::CommandPalette(QWidget* host,CommandRegistry& registry,QWidget* 
     search_=new QLineEdit(this);
     search_->setObjectName("commandPaletteSearch");
     search_->setProperty("glassSearch",true);
-    search_->setPlaceholderText("Search commands and tools");
+    search_->setPlaceholderText("搜索命令和工具");
     search_->setClearButtonEnabled(true);
     results_=new QListWidget(this);
     results_->setObjectName("commandPaletteList");

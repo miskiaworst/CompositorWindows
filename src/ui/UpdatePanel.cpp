@@ -100,23 +100,23 @@ class UpdatePanel final : public QDialog {
 public:
     UpdatePanel(QWidget* parent, UpdatePanelHost host, QString directory)
         : QDialog(parent), host_(std::move(host)), directory_(std::move(directory)) {
-        setObjectName("updatePanel"); setWindowTitle("Check for Updates");
+        setObjectName("updatePanel"); setWindowTitle("检查更新");
         setWindowModality(Qt::NonModal); setAttribute(Qt::WA_DeleteOnClose);
         auto* layout = new QVBoxLayout(this); layout->setContentsMargins(24, 22, 24, 20); layout->setSpacing(12);
         information_ = new QLabel; information_->setObjectName("updateSourceInformation"); information_->setWordWrap(true); layout->addWidget(information_);
         versions_ = new QLabel; versions_->setObjectName("updateVersions"); versions_->setWordWrap(true); layout->addWidget(versions_);
-        status_ = new QLabel("Preparing update check…"); status_->setObjectName("updateStatus"); status_->setAccessibleName("Update status"); status_->setWordWrap(true); layout->addWidget(status_);
-        progressBar_ = new QProgressBar; progressBar_->setObjectName("updateProgress"); progressBar_->setAccessibleName("Update progress"); layout->addWidget(progressBar_); progressBar_->hide();
+        status_ = new QLabel("正在准备检查更新…"); status_->setObjectName("updateStatus"); status_->setAccessibleName("更新状态"); status_->setWordWrap(true); layout->addWidget(status_);
+        progressBar_ = new QProgressBar; progressBar_->setObjectName("updateProgress"); progressBar_->setAccessibleName("更新进度"); layout->addWidget(progressBar_); progressBar_->hide();
         retained_ = new QLabel; retained_->setObjectName("updateRetainedVersion"); retained_->setWordWrap(true); layout->addWidget(retained_);
-        automatic_ = new QCheckBox("Check for new stable releases automatically"); automatic_->setObjectName("updateAutomatic");
+        automatic_ = new QCheckBox("自动检查新的稳定版本"); automatic_->setObjectName("updateAutomatic");
         { QSettings settings; automatic_->setChecked(update::automaticChecksEnabled(settings)); }
-        automatic_->setToolTip("At startup and periodically while open, Compositor asks GitHub for the latest stable release. Installation stays manual.");
+        automatic_->setToolTip("在启动时和打开期间定期向 GitHub 查询最新稳定版。仍需手动下载安装。");
         connect(automatic_, &QCheckBox::toggled, this, [](bool enabled) { QSettings settings; update::setAutomaticChecksEnabled(settings, enabled); });
         layout->addWidget(automatic_);
-        releaseStatus_ = new QLabel; releaseStatus_->setObjectName("updateReleaseStatus"); releaseStatus_->setAccessibleName("Release check status"); releaseStatus_->setWordWrap(true); layout->addWidget(releaseStatus_);
+        releaseStatus_ = new QLabel; releaseStatus_->setObjectName("updateReleaseStatus"); releaseStatus_->setAccessibleName("版本检查状态"); releaseStatus_->setWordWrap(true); layout->addWidget(releaseStatus_);
         layout->addStretch();
         auto* row = new QHBoxLayout; layout->addLayout(row);
-        releaseCheck_ = button(row, "Check for New Release", "updateReleaseCheck"); releaseCheck_->setVisible(bool(host_.checkRelease));
+        releaseCheck_ = button(row, "检查新版本", "updateReleaseCheck"); releaseCheck_->setVisible(bool(host_.checkRelease));
         connect(releaseCheck_, &QPushButton::clicked, this, [this] { checkRelease(); });
         check_ = button(row, "Check again", "updateCheck"); install_ = button(row, "Install Update", "updateInstall");
         cancel_ = button(row, "Cancel", "updateCancel"); restart_ = button(row, "Restart Compositor", "updateRestart");

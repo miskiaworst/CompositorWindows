@@ -57,21 +57,21 @@ void MainWindow::setupSelectionActions(){
     qApp->installNativeEventFilter(this);
     selectionScrollTimer_=new QChronoTimer(this);selectionScrollTimer_->setTimerType(Qt::PreciseTimer);selectionScrollTimer_->setInterval(std::chrono::nanoseconds(16666667));
     connect(selectionScrollTimer_,&QChronoTimer::timeout,this,[this]{try{stepSelectionAutoscroll();}catch(const std::exception& error){pointerCancel();statusBar()->showMessage(error.what());}});
-    auto*menu=menuBar()->addMenu("&Select");
-    for(bool expand:{true,false})action(menu,expand?"Expand…":"Contract…",{},[this,expand]{
+    auto*menu=menuBar()->addMenu("选择");
+    for(bool expand:{true,false})action(menu,expand?"扩展…":"收缩…",{},[this,expand]{
         auto* p=current();if(!p||!p->document||!p->document->selection)return;
         auto& remembered=expand?selectionExpandAmount_:selectionContractAmount_;
-        const auto amount=askAmount(this,p->canvas,expand?"Expand Selection":"Contract Selection","Pixels",QInputDialog::DoubleInput,remembered,1,500);
+        const auto amount=askAmount(this,p->canvas,expand?"扩展选区":"收缩选区","像素",QInputDialog::DoubleInput,remembered,1,500);
         if(amount){remembered=int(*amount);if(auto* spin=findChild<QSpinBox*>(expand?"selectionExpandAmount":"selectionContractAmount")){const QSignalBlocker block(spin);spin->setValue(remembered);}resizeSelection(expand,*amount);}
     });
-    action(menu,"All",QKeySequence::SelectAll,[this]{edit("Select All",[&](Document&d){d.selection=editing::rasterSelection(editing::SelectionOutline::rectangle({0,0,double(d.width),double(d.height)}),d.width,d.height);});});
-    action(menu,"Deselect",QKeySequence("Ctrl+D"),[this]{edit("Deselect",[](Document&d){d.selection.reset();});});
-    action(menu,"Feather…",{},[this]{
+    action(menu,"全选",QKeySequence::SelectAll,[this]{edit("全选",[&](Document&d){d.selection=editing::rasterSelection(editing::SelectionOutline::rectangle({0,0,double(d.width),double(d.height)}),d.width,d.height);});});
+    action(menu,"取消选择",QKeySequence("Ctrl+D"),[this]{edit("取消选择",[](Document&d){d.selection.reset();});});
+    action(menu,"羽化…",{},[this]{
         auto*p=current();if(!p||!p->document||!p->document->selection)return;
         // Radius, its field and the unit share one row; dragging the Radius label scrubs the value like the options bars.
-        QDialog dialog(this);dialog.setObjectName("featherDialog");dialog.setWindowTitle("Feather Selection");
+        QDialog dialog(this);dialog.setObjectName("featherDialog");dialog.setWindowTitle("羽化选区");
         auto* layout=new QVBoxLayout(&dialog);auto* row=new QHBoxLayout;layout->addLayout(row);
-        auto* label=new QLabel("Radius",&dialog);auto* field=new QSpinBox(&dialog);field->setObjectName("featherRadius");field->setAccessibleName("Feather radius");field->setRange(0,250);field->setValue(selectionFeatherAmount_);label->setBuddy(field);
+        auto* label=new QLabel("半径",&dialog);auto* field=new QSpinBox(&dialog);field->setObjectName("featherRadius");field->setAccessibleName("羽化半径");field->setRange(0,250);field->setValue(selectionFeatherAmount_);label->setBuddy(field);
         row->addWidget(label);row->addWidget(field,1);row->addWidget(new QLabel("px",&dialog));ui::attachScrub(label,field);ui::setScrubDefault(field,ProjectToolState{}.selectionFeatherAmount);
         auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);layout->addWidget(buttons);
         connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
@@ -83,8 +83,8 @@ void MainWindow::setupSelectionActions(){
         selectionFeatherAmount_=int(radius);if(auto* spin=findChild<QSpinBox*>("selectionFeatherAmount")){const QSignalBlocker block(spin);spin->setValue(selectionFeatherAmount_);}
         featherSelectionBy(radius);
     });
-    action(menu,"Color Range…",{},[this]{auto*p=current();auto*l=active();if(!p||!p->document||!l||!l->raster)return;const auto answer=askAmount(this,p->canvas,"Color Range","Tolerance",QInputDialog::IntInput,32,0,255);if(!answer)return;const int tolerance=int(*answer);edit("Color Range",[l,tolerance](Document&d){auto mask=editing::colorRangeMask(*l->raster,l->raster->width/2,l->raster->height/2,tolerance);if(mask->width!=d.width||mask->height!=d.height)throw std::runtime_error("Color range needs a canvas-sized layer");d.selection=Selection{mask};});});
-    action(menu,"Inverse",QKeySequence("Ctrl+Shift+I"),[this]{if(current()&&current()->document&&current()->document->selection)edit("Inverse",[](Document&d){
+    action(menu,"色彩范围…",{},[this]{auto*p=current();auto*l=active();if(!p||!p->document||!l||!l->raster)return;const auto answer=askAmount(this,p->canvas,"色彩范围","容差",QInputDialog::IntInput,32,0,255);if(!answer)return;const int tolerance=int(*answer);edit("色彩范围",[l,tolerance](Document&d){auto mask=editing::colorRangeMask(*l->raster,l->raster->width/2,l->raster->height/2,tolerance);if(mask->width!=d.width||mask->height!=d.height)throw std::runtime_error("色彩范围需要与画布大小一致的图层");d.selection=Selection{mask};});});
+    action(menu,"反向",QKeySequence("Ctrl+Shift+I"),[this]{if(current()&&current()->document&&current()->document->selection)edit("反向",[](Document&d){
         if(d.selection->outline)d.selection=editing::rasterSelection(editing::inverseSelection(*d.selection->outline,d.width,d.height),d.width,d.height);
         else if(d.selection->coverage&&d.selection->coverage->source){
             auto input=d.selection->coverage;std::shared_ptr<const editing::SelectionOutline> outline;
@@ -92,39 +92,39 @@ void MainWindow::setupSelectionActions(){
             d.selection=Selection{GrayRaster::sampled(d.width,d.height,{0,0,d.width,d.height},[input](int x,int y){return uint8_t(255-input->pixel(x,y));},input->retainedBytes(),std::move(outline))};
         }else{auto gray=std::make_shared<GrayRaster>();gray->width=d.width;gray->height=d.height;gray->pixels.resize(size_t(d.width)*d.height);for(size_t i=0;i<gray->pixels.size();++i)gray->pixels[i]=d.selection->coverage?255-d.selection->coverage->pixels[i]:255;d.selection=Selection{gray};}
     });});
-    auto*clipboard=menuBar()->addMenu("&Clipboard");
-    action(clipboard,"Cut",QKeySequence::Cut,[this]{copySelection(false,true);});
-    action(clipboard,"Copy",QKeySequence::Copy,[this]{copySelection(false);});
-    action(clipboard,"Copy Merged",QKeySequence("Ctrl+Shift+C"),[this]{copySelection(true);});
-    action(clipboard,"Paste",QKeySequence::Paste,[this]{pasteSelection();});
-    action(clipboard,"Layer via Copy",QKeySequence("Ctrl+J"),[this]{copySelection(false,false,true);});
-    action(clipboard,"Clear",{},[this]{pixelEdit(int(editing::PixelEdit::Clear));});
-    auto*bar=addToolBar("Selection Options");bar->setObjectName("selectionOptions");
+    auto*clipboard=menuBar()->addMenu("剪贴板");
+    action(clipboard,"剪切",QKeySequence::Cut,[this]{copySelection(false,true);});
+    action(clipboard,"拷贝",QKeySequence::Copy,[this]{copySelection(false);});
+    action(clipboard,"合并拷贝",QKeySequence("Ctrl+Shift+C"),[this]{copySelection(true);});
+    action(clipboard,"粘贴",QKeySequence::Paste,[this]{pasteSelection();});
+    action(clipboard,"通过拷贝的图层",QKeySequence("Ctrl+J"),[this]{copySelection(false,false,true);});
+    action(clipboard,"清除",{},[this]{pixelEdit(int(editing::PixelEdit::Clear));});
+    auto*bar=addToolBar("选区选项");bar->setObjectName("selectionOptions");
     // The tool rail shows these three tools; the actions stay here as command targets so the bar shows only the active tool's options.
-    auto*marquee=bar->addAction("Marquee (M)");bindCommand(marquee,"Tools","Marquee (M)",[this]{selectTool(Tool::Marquee);});commands_->releaseShortcut(marquee);marquee->setVisible(false);
-    auto*lasso=bar->addAction("Lasso (L)");bindCommand(lasso,"Tools","Lasso (L)",[this]{selectTool(Tool::Lasso);});commands_->releaseShortcut(lasso);lasso->setVisible(false);
-    auto*polygon=bar->addAction("Polygonal Lasso");bindCommand(polygon,"Tools","Polygon",[this]{selectTool(Tool::Polygon);});commands_->releaseShortcut(polygon);polygon->setVisible(false);
-    ui::addToolbarTitle(bar,"Lasso","selectionToolTitle");
-    auto*shape=new ui::SegmentedControl({"Rectangle","Ellipse"});shape->setObjectName("marqueeShape");shape->setAccessibleName("Marquee shape");bar->addWidget(shape);shape->changed=[this](int v){if(selectionGesture_.active())pointerCancel();ellipse_=v==1;selectTool(Tool::Marquee);};
-    auto*lassoKind=new ui::SegmentedControl({"Freehand","Polygonal"});lassoKind->setObjectName("lassoKind");lassoKind->setAccessibleName("Lasso kind");bar->addWidget(lassoKind);
+    auto*marquee=bar->addAction("选框 (M)");bindCommand(marquee,"工具","选框 (M)",[this]{selectTool(Tool::Marquee);});commands_->releaseShortcut(marquee);marquee->setVisible(false);
+    auto*lasso=bar->addAction("套索 (L)");bindCommand(lasso,"工具","套索 (L)",[this]{selectTool(Tool::Lasso);});commands_->releaseShortcut(lasso);lasso->setVisible(false);
+    auto*polygon=bar->addAction("多边形套索");bindCommand(polygon,"工具","多边形套索",[this]{selectTool(Tool::Polygon);});commands_->releaseShortcut(polygon);polygon->setVisible(false);
+    ui::addToolbarTitle(bar,"套索","selectionToolTitle");
+    auto*shape=new ui::SegmentedControl({"矩形","椭圆"});shape->setObjectName("marqueeShape");shape->setAccessibleName("选框形状");bar->addWidget(shape);shape->changed=[this](int v){if(selectionGesture_.active())pointerCancel();ellipse_=v==1;selectTool(Tool::Marquee);};
+    auto*lassoKind=new ui::SegmentedControl({"自由套索","多边形"});lassoKind->setObjectName("lassoKind");lassoKind->setAccessibleName("套索类型");bar->addWidget(lassoKind);
     lassoKind->changed=[this](int index){if(selectionGesture_.active())pointerCancel();lassoKind_=index?editing::LassoKind::Polygonal:editing::LassoKind::Freehand;selectTool(Tool::Lasso);};
-    auto*wandKind=new ui::SegmentedControl({"Wand","Object"});wandKind->setObjectName("wandKind");wandKind->setAccessibleName("Wand mode");bar->addWidget(wandKind);wandKind->changed=[this](int index){wandObjectMode_=index==1;refresh(false,false);};
-    auto*mode=new ui::SegmentedControl({"New","Add","Subtract"});mode->setObjectName("selectionMode");mode->setAccessibleName("Selection mode");bar->addWidget(mode);mode->changed=[this](int i){selectionMode_=editing::SelectionMode(i);};
+    auto*wandKind=new ui::SegmentedControl({"魔棒","对象"});wandKind->setObjectName("wandKind");wandKind->setAccessibleName("魔棒模式");bar->addWidget(wandKind);wandKind->changed=[this](int index){wandObjectMode_=index==1;refresh(false,false);};
+    auto*mode=new ui::SegmentedControl({"新建","相加","相减"});mode->setObjectName("selectionMode");mode->setAccessibleName("选区模式");bar->addWidget(mode);mode->changed=[this](int i){selectionMode_=editing::SelectionMode(i);};
     // The Wand options sit in this bar too; refresh() shows them only for the Wand tool.
-    ui::addToolbarCaption(bar,"Tolerance","wandToleranceCaption");
-    auto*tolerance=ui::addNumberField(bar,"wandTolerance","Wand tolerance",0,255,wandTolerance_);ui::setScrubDefault(tolerance,ProjectToolState{}.wandTolerance,[this,tolerance]{tolerance->clearFocus();if(canvas())canvas()->setFocus();});connect(tolerance,&QSpinBox::valueChanged,this,[this](int v){wandTolerance_=v;});
-    auto*sample=ui::addDropdown(bar,"wandSampleSize","Wand sample size",{"Point Sample","3 by 3 Average","5 by 5 Average"});sample->useGlassPopup();connect(sample,&QComboBox::currentIndexChanged,this,[this](int v){wandSampleRadius_=v;});
-    auto*scope=new ui::SegmentedControl({"This Layer","All Layers"});scope->setObjectName("wandScope");scope->setAccessibleName("Wand layers");bar->addWidget(scope);scope->changed=[this](int index){wandAllLayers_=index==1;};
-    auto*contiguous=ui::addOptionCheck(bar,"Contiguous","wandContiguous",wandContiguous_);connect(contiguous,&QCheckBox::toggled,this,[this](bool v){wandContiguous_=v;});
-    auto*aa=ui::addOptionCheck(bar,"Anti-alias","selectionAntialias",true);connect(aa,&QCheckBox::toggled,this,[this](bool v){selectionAntialias_=v;});
+    ui::addToolbarCaption(bar,"容差","wandToleranceCaption");
+    auto*tolerance=ui::addNumberField(bar,"wandTolerance","魔棒容差",0,255,wandTolerance_);ui::setScrubDefault(tolerance,ProjectToolState{}.wandTolerance,[this,tolerance]{tolerance->clearFocus();if(canvas())canvas()->setFocus();});connect(tolerance,&QSpinBox::valueChanged,this,[this](int v){wandTolerance_=v;});
+    auto*sample=ui::addDropdown(bar,"wandSampleSize","魔棒取样大小",{"取样点","3×3 平均","5×5 平均"});sample->useGlassPopup();connect(sample,&QComboBox::currentIndexChanged,this,[this](int v){wandSampleRadius_=v;});
+    auto*scope=new ui::SegmentedControl({"当前图层","所有图层"});scope->setObjectName("wandScope");scope->setAccessibleName("魔棒取样图层");bar->addWidget(scope);scope->changed=[this](int index){wandAllLayers_=index==1;};
+    auto*contiguous=ui::addOptionCheck(bar,"连续","wandContiguous",wandContiguous_);connect(contiguous,&QCheckBox::toggled,this,[this](bool v){wandContiguous_=v;});
+    auto*aa=ui::addOptionCheck(bar,"消除锯齿","selectionAntialias",true);connect(aa,&QCheckBox::toggled,this,[this](bool v){selectionAntialias_=v;});
     bar->addSeparator();
     for(bool expand:{true,false}){
-        auto* button=bar->addAction(expand?"Expand":"Contract");bindCommand(button,"Select",expand?"Expand…":"Contract…",[this,expand]{resizeSelection(expand,expand?selectionExpandAmount_:selectionContractAmount_);});ui::markPillButton(bar,button);
-        auto* amount=ui::addNumberField(bar,expand?"selectionExpandAmount":"selectionContractAmount",expand?"Expand pixels":"Contract pixels",1,500,1,"px");
+        auto* button=bar->addAction(expand?"扩展":"收缩");bindCommand(button,"选择",expand?"扩展…":"收缩…",[this,expand]{resizeSelection(expand,expand?selectionExpandAmount_:selectionContractAmount_);});ui::markPillButton(bar,button);
+        auto* amount=ui::addNumberField(bar,expand?"selectionExpandAmount":"selectionContractAmount",expand?"扩展像素":"收缩像素",1,500,1,"px");
         connect(amount,&QSpinBox::valueChanged,this,[this,expand](int value){(expand?selectionExpandAmount_:selectionContractAmount_)=value;});
     }
-    auto* feather=bar->addAction("Feather");bindCommand(feather,"Select","Feather…",[this]{featherSelectionBy(selectionFeatherAmount_);});ui::markPillButton(bar,feather);
-    auto* featherAmount=ui::addNumberField(bar,"selectionFeatherAmount","Feather pixels",0,250,selectionFeatherAmount_,"px");
+    auto* feather=bar->addAction("羽化");bindCommand(feather,"选择","羽化…",[this]{featherSelectionBy(selectionFeatherAmount_);});ui::markPillButton(bar,feather);
+    auto* featherAmount=ui::addNumberField(bar,"selectionFeatherAmount","羽化像素",0,250,selectionFeatherAmount_,"px");
     connect(featherAmount,&QSpinBox::valueChanged,this,[this](int value){selectionFeatherAmount_=value;});
 }
 void MainWindow::featherSelectionBy(double radius){

@@ -874,7 +874,7 @@ bool MainWindow::waitForProjectSave(EditorProject& project){
     if(project.saveJob.isNull())return project.saveError.isEmpty();
     // The progress dialog is application-modal, so nothing can edit or close the project while the close decision waits.
     QProgressDialog progress("Saving project…",QString(),0,0,this);
-    progress.setObjectName("projectSaveWait");progress.setWindowTitle("Save Project");progress.setWindowModality(Qt::ApplicationModal);progress.setCancelButton(nullptr);progress.setMinimumDuration(0);progress.show();
+    progress.setObjectName("projectSaveWait");progress.setWindowTitle("保存项目");progress.setWindowModality(Qt::ApplicationModal);progress.setCancelButton(nullptr);progress.setMinimumDuration(0);progress.show();
     QEventLoop loop;
     connect(project.saveJob.data(),&QObject::destroyed,&loop,&QEventLoop::quit);
     loop.exec();
@@ -889,7 +889,7 @@ void MainWindow::exportImage(){
     p->projectBusy=true;refresh(false,false);
     struct Restore {std::function<void()> action;~Restore(){action();}} restore{[&]{p->projectBusy=false;refresh(false,false);}};
     QTemporaryDir temp;if(!temp.isValid())throw std::runtime_error("Cannot create image export storage");
-    QDialog dialog(this);dialog.setObjectName("imageExportDialog");dialog.setWindowTitle("Export Image");
+    QDialog dialog(this);dialog.setObjectName("imageExportDialog");dialog.setWindowTitle("导出图像");
     // The preview and what describes it on the left, the settings of the chosen format on the right. The widgets below
     // live on the stack and are destroyed before these cards, which the dialog owns.
     auto* root=new QVBoxLayout(&dialog);root->setContentsMargins(18,16,18,16);root->setSpacing(14);
@@ -907,16 +907,17 @@ void MainWindow::exportImage(){
         QObject::connect(&slider,&QSlider::valueChanged,&value,show);show(slider.value());
         return row;
     };
-    ui::CapsuleDropdown format;format.useGlassPopup();format.setObjectName("exportFormat");format.addItems({"PNG","JPEG","PDF","TIFF","OpenEXR","Channel Pack"});if(animated)format.addItem("GIF");layout.addRow("Format",&format);
+    ui::CapsuleDropdown format;format.useGlassPopup();format.setObjectName("exportFormat");format.addItems({"PNG","JPEG","PDF","TIFF","OpenEXR","通道打包"});if(animated)format.addItem("GIF");layout.addRow("格式",&format);
     const auto kind=[&]{return ExportKind(format.currentIndex());};
     // OpenEXR keeps linear float pixels and ignores the output profile, so CMYK is offered for the other formats only.
     const auto cmykAllowed=[&]{return kind()!=ExportKind::Png&&kind()!=ExportKind::Exr&&kind()!=ExportKind::ChannelPack&&kind()!=ExportKind::Gif;};
     std::array<ui::CapsuleDropdown,4> channels;
-    const std::array<const char*,4> labels{"Red","Green","Blue","Alpha"};
+    const std::array<const char*,4> labels{"红","绿","蓝","Alpha"};
+    const std::array<const char*,4> objLabels{"Red","Green","Blue","Alpha"};
     const std::array<QStringList,4> names{QStringList{"r","red"},QStringList{"g","green"},QStringList{"b","blue"},QStringList{"a","alpha"}};
     for (size_t c=0;c<channels.size();++c) {
-        auto& box=channels[c]; box.useGlassPopup(); box.setObjectName(QString("exportChannel%1").arg(labels[c]));
-        box.addItem("Black",QString()); box.addItem("White",QString("white"));
+        auto& box=channels[c]; box.useGlassPopup(); box.setObjectName(QString("exportChannel%1").arg(objLabels[c]));
+        box.addItem("黑色",QString()); box.addItem("白色",QString("white"));
         int selected=c==3?1:0;
         for (const auto& layer:snapshot.layers) if (layer.adjustmentJson.empty()) {
             box.addItem(QString::fromStdString(layer.name),QString("L")+QString::fromStdString(layer.id));
@@ -924,20 +925,20 @@ void MainWindow::exportImage(){
         }
         box.setCurrentIndex(selected); layout.addRow(labels[c],&box);
     }
-    ui::CapsuleDropdown colorMode;colorMode.useGlassPopup();colorMode.setObjectName("exportColorMode");colorMode.addItems({"RGB","CMYK"});layout.addRow("Color mode",&colorMode);
+    ui::CapsuleDropdown colorMode;colorMode.useGlassPopup();colorMode.setObjectName("exportColorMode");colorMode.addItems({"RGB","CMYK"});layout.addRow("色彩模式",&colorMode);
     CmykProfilePtr outputProfile=snapshot.cmykProfile;
-    QPushButton profileButton(outputProfile?QString::fromStdString(outputProfile->name):"Choose CMYK profile…");profileButton.setObjectName("exportCmykProfile");ui::markDialogPill(&profileButton);layout.addRow("Profile",&profileButton);
+    QPushButton profileButton(outputProfile?QString::fromStdString(outputProfile->name):"选择 CMYK 配置文件…");profileButton.setObjectName("exportCmykProfile");ui::markDialogPill(&profileButton);layout.addRow("配置文件",&profileButton);
     // PDF only: the page holds the canvas resampled by this factor, at the document's resolution, so it prints that much larger or smaller.
-    ui::CapsuleDropdown scale;scale.useGlassPopup();scale.setObjectName("exportScale");for(const int percent:{25,50,75,100,200})scale.addItem(QString("%1%").arg(percent),percent/100.);scale.setCurrentIndex(3);layout.addRow("Scale",&scale);
-    QLabel pageSize;pageSize.setObjectName("exportPageSize");pageSize.setWordWrap(true);layout.addRow("Page",&pageSize);
+    ui::CapsuleDropdown scale;scale.useGlassPopup();scale.setObjectName("exportScale");for(const int percent:{25,50,75,100,200})scale.addItem(QString("%1%").arg(percent),percent/100.);scale.setCurrentIndex(3);layout.addRow("缩放",&scale);
+    QLabel pageSize;pageSize.setObjectName("exportPageSize");pageSize.setWordWrap(true);layout.addRow("页面",&pageSize);
     QSettings settings;double remembered=settings.value("jpegExportQuality",.85).toDouble();if(!std::isfinite(remembered))remembered=.85;
-    QWidget qualityRow;ui::OptionSlider quality(Qt::Horizontal);quality.setObjectName("exportQuality");quality.setAccessibleName("JPEG quality");quality.setRange(0,100);quality.setDefaultValue(85);quality.setValue(int(std::round(std::clamp(remembered,0.,1.)*100)));
-    QLabel qualityValue;qualityValue.setObjectName("exportQualityValue");qualityRow.setLayout(valued(quality,qualityValue,{}));layout.addRow("JPEG quality",&qualityRow);
-    ui::CapsuleDropdown jpegMode;jpegMode.useGlassPopup();jpegMode.setObjectName("exportJpegMode");jpegMode.setAccessibleName("JPEG encoding mode");jpegMode.addItems({"Standard","Optimized","Progressive"});const auto savedMode=settings.value("jpegExportMode","Standard").toString();const int modeIndex=jpegMode.findText(savedMode,Qt::MatchExactly);jpegMode.setCurrentIndex(modeIndex<0?0:modeIndex);layout.addRow("JPEG mode",&jpegMode);
-    QCheckBox transparency("Preserve transparency");transparency.setObjectName("exportPngTransparency");transparency.setChecked(true);layout.addRow("PNG",&transparency);
-    QCheckBox interlaced("Interlaced");interlaced.setObjectName("exportPngInterlaced");layout.addRow(QString(),&interlaced);
+    QWidget qualityRow;ui::OptionSlider quality(Qt::Horizontal);quality.setObjectName("exportQuality");quality.setAccessibleName("JPEG 品质");quality.setRange(0,100);quality.setDefaultValue(85);quality.setValue(int(std::round(std::clamp(remembered,0.,1.)*100)));
+    QLabel qualityValue;qualityValue.setObjectName("exportQualityValue");qualityRow.setLayout(valued(quality,qualityValue,{}));layout.addRow("JPEG 品质",&qualityRow);
+    ui::CapsuleDropdown jpegMode;jpegMode.useGlassPopup();jpegMode.setObjectName("exportJpegMode");jpegMode.setAccessibleName("JPEG 编码模式");jpegMode.addItems({"标准","优化","渐进式"});const auto savedMode=settings.value("jpegExportMode","Standard").toString();const int modeIndex=jpegMode.findText(savedMode,Qt::MatchExactly);jpegMode.setCurrentIndex(modeIndex<0?0:modeIndex);layout.addRow("JPEG 模式",&jpegMode);
+    QCheckBox transparency("保留透明通道");transparency.setObjectName("exportPngTransparency");transparency.setChecked(true);layout.addRow("PNG",&transparency);
+    QCheckBox interlaced("交错");interlaced.setObjectName("exportPngInterlaced");layout.addRow(QString(),&interlaced);
     // The selected background fills transparent pixels in formats or modes that do not preserve alpha.
-    ui::ColorWell matte;matte.setObjectName("exportMatte");matte.setFixedSize(matte.sizeHint());QColor matteColor=Qt::white;layout.addRow("Background",&matte);
+    ui::ColorWell matte;matte.setObjectName("exportMatte");matte.setFixedSize(matte.sizeHint());QColor matteColor=Qt::white;layout.addRow("背景",&matte);
     auto showMatte=[&]{
         const auto hex=matteColor.name();
         matte.setColor(matteColor);matte.setAccessibleName("Export background color");matte.setAccessibleDescription(hex);matte.setToolTip(hex);
@@ -949,15 +950,15 @@ void MainWindow::exportImage(){
     };
     showPageSize();layout.setRowVisible(&pageSize,false);
     QLabel preview;preview.setObjectName("exportPreview");preview.setMinimumSize(520,320);preview.setAlignment(Qt::AlignCenter);previewColumn->addWidget(&preview,1);
-    ui::OptionSlider previewZoom(Qt::Horizontal);previewZoom.setObjectName("exportPreviewZoom");previewZoom.setAccessibleName("Preview zoom");previewZoom.setRange(25,400);previewZoom.setDefaultValue(100);previewZoom.setValue(100);
-    QLabel zoomValue;zoomValue.setObjectName("exportPreviewZoomValue");auto* zoomRow=valued(previewZoom,zoomValue," %");zoomRow->insertWidget(0,ui::makeCaption("Preview zoom"));previewColumn->addLayout(zoomRow);
+    ui::OptionSlider previewZoom(Qt::Horizontal);previewZoom.setObjectName("exportPreviewZoom");previewZoom.setAccessibleName("预览缩放");previewZoom.setRange(25,400);previewZoom.setDefaultValue(100);previewZoom.setValue(100);
+    QLabel zoomValue;zoomValue.setObjectName("exportPreviewZoomValue");auto* zoomRow=valued(previewZoom,zoomValue," %");zoomRow->insertWidget(0,ui::makeCaption("预览缩放"));previewColumn->addLayout(zoomRow);
     QPixmap previewSource;auto showPreview=[&]{if(previewSource.isNull())return;preview.setPixmap(previewSource.scaled(previewSource.size()*previewZoom.value()/100.,Qt::KeepAspectRatio,Qt::SmoothTransformation));};
     auto* resultRow=new QHBoxLayout;resultRow->setSpacing(10);previewColumn->addLayout(resultRow);
     QLabel bytesLabel;bytesLabel.setObjectName("exportEncodedSize");bytesLabel.setWordWrap(true);
-    auto* sizeCaption=ui::makeCaption("Encoded size");sizeCaption->setObjectName("exportEncodedSizeCaption");resultRow->addWidget(sizeCaption);resultRow->addWidget(&bytesLabel,1);
+    auto* sizeCaption=ui::makeCaption("文件大小");sizeCaption->setObjectName("exportEncodedSizeCaption");resultRow->addWidget(sizeCaption);resultRow->addWidget(&bytesLabel,1);
     // Only the encoded size is a prominent figure under its caption; progress, instructions and errors are quiet captions.
     const auto showResult=[&](const QString& text,bool size){sizeCaption->setVisible(size);bytesLabel.setProperty("glassFigure",size);bytesLabel.setProperty("optionCaption",!size);bytesLabel.style()->unpolish(&bytesLabel);bytesLabel.style()->polish(&bytesLabel);bytesLabel.setText(text);};
-    QPushButton animatedPreview("Play");animatedPreview.setObjectName("exportAnimatedPreview");animatedPreview.setAccessibleName("Animated preview");animatedPreview.setEnabled(false);ui::markDialogPill(&animatedPreview);resultRow->addWidget(&animatedPreview);
+    QPushButton animatedPreview("播放");animatedPreview.setObjectName("exportAnimatedPreview");animatedPreview.setAccessibleName("动画预览");animatedPreview.setEnabled(false);ui::markDialogPill(&animatedPreview);resultRow->addWidget(&animatedPreview);
     QTimer animationTimer;animationTimer.setSingleShot(true);
     std::vector<std::pair<QImage,int>> previewFrames;size_t previewFrame=0;bool playing=false;
     auto stopAnimation=[&]{animationTimer.stop();playing=false;animatedPreview.setText("Play");};

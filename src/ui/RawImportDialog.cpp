@@ -27,7 +27,7 @@ constexpr int kNoiseMin = 0, kNoiseMax = int(imaging::kRawNoiseLimit);
 
 RawImportDialog::RawImportDialog(const std::filesystem::path& file, Developer developer, QWidget* parent, bool cameraRawAvailable)
     : QDialog(parent), file_(file), developer_(std::move(developer)), cancelled_(std::make_shared<std::atomic_bool>(false)), cameraRawAvailable_(cameraRawAvailable) {
-    setWindowTitle("RAW Development – " + QString::fromStdWString(file_.filename().wstring()));
+    setWindowTitle("RAW 显影 – " + QString::fromStdWString(file_.filename().wstring()));
     setObjectName("rawImportDialog");
     setModal(true);
     resize(1280, 820);
@@ -47,9 +47,9 @@ void RawImportDialog::reject() {
 
 void RawImportDialog::build() {
     auto* root = new QHBoxLayout(this);
-    preview_ = new QLabel("Rendering preview…");
+    preview_ = new QLabel("正在渲染预览…");
     preview_->setObjectName("rawPreview");
-    preview_->setAccessibleName("RAW preview");
+    preview_->setAccessibleName("RAW 预览");
     preview_->setAlignment(Qt::AlignCenter);
     preview_->setFrameShape(QFrame::StyledPanel);
     preview_->setMinimumSize(640, 420);
@@ -73,18 +73,18 @@ void RawImportDialog::build() {
         line->addWidget(value);
         form->addRow(label, line);
     };
-    row("rawExposureSlider", "Exposure", exposure_, exposureValue_);
-    row("rawKelvinSlider", "Temperature", kelvin_, kelvinValue_);
-    row("rawTintSlider", "Tint", tint_, tintValue_);
-    row("rawNoiseSlider", "Noise reduction", noise_, noiseValue_);
+    row("rawExposureSlider", "曝光", exposure_, exposureValue_);
+    row("rawKelvinSlider", "色温", kelvin_, kelvinValue_);
+    row("rawTintSlider", "色调", tint_, tintValue_);
+    row("rawNoiseSlider", "降噪", noise_, noiseValue_);
     exposure_->setRange(-kExposureRange, kExposureRange);
     tint_->setRange(kTintMin, kTintMax);
     noise_->setRange(kNoiseMin, kNoiseMax);
 
-    lensCorrection_ = new QCheckBox("Lens correction");
+    lensCorrection_ = new QCheckBox("镜头校正");
     lensCorrection_->setObjectName("rawLensCorrection");
     lensCorrection_->setEnabled(false);
-    lensCorrection_->setToolTip("Unavailable: the LibRaw decoder used here applies no lens profile.");
+    lensCorrection_->setToolTip("不可用：此处使用的 LibRaw 解码器未应用镜头配置文件。");
     form->addRow(lensCorrection_);
 
     explanation_ = new QLabel;
@@ -98,16 +98,16 @@ void RawImportDialog::build() {
     panel->addStretch(1);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel);
-    importButton_ = new QPushButton("Import");
+    importButton_ = new QPushButton("导入");
     importButton_->setObjectName("rawImportButton");
     importButton_->setEnabled(false);
     importButton_->setDefault(true);
     buttons->addButton(importButton_, QDialogButtonBox::AcceptRole);
     cameraRawButton_ = new QPushButton("Camera Raw…");
     cameraRawButton_->setObjectName("rawCameraRawButton");
-    cameraRawButton_->setToolTip(cameraRawAvailable_ ? "Import, then open the Camera Raw Filter" : "Only one image per batch can open Camera Raw. An earlier image was already selected.");
+    cameraRawButton_->setToolTip(cameraRawAvailable_ ? "导入并打开 Camera Raw 滤镜" : "每批仅可对一张图像打开 Camera Raw，此前已选择了一张图像。");
     if (!cameraRawAvailable_) {
-        auto* notice = new QLabel("Camera Raw is already selected for another image in this batch. You can import this image normally.");
+        auto* notice = new QLabel("此批次中已为另一张图像选择了 Camera Raw，您可以正常导入当前图像。");
         notice->setObjectName("rawCameraRawBatchNotice");
         notice->setWordWrap(true);
         panel->addWidget(notice);

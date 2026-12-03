@@ -366,15 +366,15 @@ void styleWorkspace(QMainWindow* window) {
         if(dock->objectName()!="layersDock"&&dock->widget()&&dock->widget()->layout())dock->widget()->layout()->setContentsMargins(12,10,12,12);
     }
     auto menus=menu->actions();auto findMenu=[&](const QString& label)->QMenu*{for(auto* action:menus)if(action->text().remove('&')==label)return action->menu();return nullptr;};
-    if(auto* view=findMenu("View")){
-        view->addSeparator();auto* appearance=view->addMenu("Appearance");
-        auto* mac=appearance->addAction("Mac-style title bar");mac->setObjectName("macTitleBarAction");mac->setCheckable(true);mac->setChecked(macTitleBarEnabled());if(const auto* spec=ui::commandSpec("Appearance","Mac-style title bar"))mac->setProperty("commandId",spec->id);
-        mac->setToolTip("Use colored window controls on the left. Turn off for the native Windows title bar.");
+    if(auto* view=findMenu("视图")){
+        view->addSeparator();auto* appearance=view->addMenu("外观");
+        auto* mac=appearance->addAction("Mac 风格标题栏");mac->setObjectName("macTitleBarAction");mac->setCheckable(true);mac->setChecked(macTitleBarEnabled());if(const auto* spec=ui::commandSpec("外观","Mac 风格标题栏"))mac->setProperty("commandId",spec->id);
+        mac->setToolTip("在左侧使用彩色窗口控制按钮。关闭后使用原生 Windows 标题栏。");
         QObject::connect(mac,&QAction::toggled,window,[](bool enabled){setMacTitleBarEnabled(enabled);});
     }
-    for(const auto& pair:{std::pair{"Clipboard","Edit"},std::pair{"Adjustments","Image"},std::pair{"Canvas","Image"},std::pair{"Transform","Layer"}})
+    for(const auto& pair:{std::pair{"剪贴板","编辑"},std::pair{"调整","图像"},std::pair{"画布","图像"},std::pair{"变换","图层"}})
         if(auto* child=findMenu(pair.first))if(auto* parent=findMenu(pair.second)){menu->removeAction(child->menuAction());parent->addSeparator();parent->addMenu(child);}
-    for(const auto* title:{"File","Edit","View","Select","Image","Filters","Layer","Help"})if(auto* item=findMenu(title)){menu->removeAction(item->menuAction());menu->addMenu(item);}
+    for(const auto* title:{"文件","编辑","视图","选择","图像","滤镜","图层","帮助"})if(auto* item=findMenu(title)){menu->removeAction(item->menuAction());menu->addMenu(item);}
     for(auto* child:menu->findChildren<QMenu*>())makeGlassMenu(child);
 }
 }

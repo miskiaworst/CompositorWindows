@@ -55,26 +55,26 @@ uint64_t retouchPixelBudget(const Document& document,const Layer& target,bool ma
 }
 
 void MainWindow::setupRetouchActions() {
-    retouchBar_=addToolBar("Retouch Options");
+    retouchBar_=addToolBar("修饰选项");
     retouchBar_->setObjectName("retouchOptions");
     auto addTool=[&](const QString& label,const char* objectName,const QKeySequence& shortcut,Tool tool) {
         auto* item=retouchBar_->addAction(label);
         item->setObjectName(objectName);item->setProperty("retouchShortcut",shortcut.toString());item->setCheckable(true);
-        bindCommand(item,"Tools",tool==Tool::CloneStamp?"Clone (S)":tool==Tool::SpotHealing?"Heal (J)":"Retouch (R)",[this,tool]{selectTool(tool);});commands_->releaseShortcut(item);item->setVisible(false);
+        bindCommand(item,"工具",tool==Tool::CloneStamp?"仿制图章 (S)":tool==Tool::SpotHealing?"污点修复 (J)":"修饰 (R)",[this,tool]{selectTool(tool);});commands_->releaseShortcut(item);item->setVisible(false);
     };
-    addTool("Clone Stamp (S)","retouchClone",QKeySequence(Qt::Key_S),Tool::CloneStamp);
-    addTool("Spot Healing (J)","retouchHeal",QKeySequence(Qt::Key_J),Tool::SpotHealing);
-    addTool("Smear (R)","retouchSmear",QKeySequence(Qt::Key_R),Tool::Blur);
+    addTool("仿制图章 (S)","retouchClone",QKeySequence(Qt::Key_S),Tool::CloneStamp);
+    addTool("污点修复 (J)","retouchHeal",QKeySequence(Qt::Key_J),Tool::SpotHealing);
+    addTool("涂抹 (R)","retouchSmear",QKeySequence(Qt::Key_R),Tool::Blur);
     auto* options=new ui::WrappingToolOptions;options->setObjectName("retouchOptionsContents");retouchBar_->addWidget(options);
-    options->addControl(ui::makeTitle("Spot Healing","retouchFamily"));
-    healingModes_=new ui::SegmentedControl({"Content-Aware","Create Texture","Proximity Match"});
-    healingModes_->setObjectName("retouchHealingMode");healingModes_->setAccessibleName("Healing mode");options->addControl(healingModes_);
-    blurModes_=new ui::SegmentedControl({"Liquify","Blur","Smudge"});
-    blurModes_->setObjectName("retouchSmearMode");blurModes_->setAccessibleName("Smear mode");options->addControl(blurModes_);
-    cloneAligned_=ui::makeOptionCheck("Aligned");cloneAligned_->setObjectName("retouchAligned");cloneAligned_->setChecked(true);options->addControl(cloneAligned_);
-    cloneAllLayers_=new ui::SegmentedControl({"This Layer","All Layers"});cloneAllLayers_->setObjectName("retouchAllLayers");cloneAllLayers_->setAccessibleName("Clone source layers");options->addControl(cloneAllLayers_);
-    const char* labels[]{"Size","Hardness","Opacity"};
-    const char* names[]{"Retouch diameter","Retouch hardness","Retouch opacity"};
+    options->addControl(ui::makeTitle("污点修复","retouchFamily"));
+    healingModes_=new ui::SegmentedControl({"内容识别","创建纹理","近似匹配"});
+    healingModes_->setObjectName("retouchHealingMode");healingModes_->setAccessibleName("修复模式");options->addControl(healingModes_);
+    blurModes_=new ui::SegmentedControl({"液化","模糊","涂抹"});
+    blurModes_->setObjectName("retouchSmearMode");blurModes_->setAccessibleName("涂抹模式");options->addControl(blurModes_);
+    cloneAligned_=ui::makeOptionCheck("对齐");cloneAligned_->setObjectName("retouchAligned");cloneAligned_->setChecked(true);options->addControl(cloneAligned_);
+    cloneAllLayers_=new ui::SegmentedControl({"当前图层","所有图层"});cloneAllLayers_->setObjectName("retouchAllLayers");cloneAllLayers_->setAccessibleName("仿制源图层");options->addControl(cloneAllLayers_);
+    const char* labels[]{"大小","硬度","不透明度"};
+    const char* names[]{"修饰直径","修饰硬度","修饰不透明度"};
     const char* objects[]{"retouchDiameter","retouchHardness","retouchOpacity"};
     for(size_t i=0;i<retouchTip_.size();++i) {
         auto* label=ui::makeCaption(labels[i]);if(i==2)label->setObjectName("retouchOpacityLabel");

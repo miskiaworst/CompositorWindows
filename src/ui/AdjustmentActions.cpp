@@ -63,30 +63,36 @@ std::function<void()> installLensViewportPreview(
 }
 }
 void MainWindow::setupAdjustmentActions(){
-    auto*menu=menuBar()->addMenu("&Adjustments");
-    auto*live=menu->addMenu("New Adjustment Layer");
-    for(const QString kind:{"Hue/Saturation","Levels","Curves","Exposure","Gradient Map","Grain","Invert","Black & White","Color Balance","Gaussian Blur","Motion Blur","Add Noise","Progressive Blur","Bloom / Glow","RGB Split"}){
-        const QString label=kind=="Black & White"?"Black and White":kind;
-        action(menu,label+"…",{},[this,kind]{adjust(kind,false);});
-        action(live,label+"…",{},[this,kind]{adjust(kind,true);});
+    auto*menu=menuBar()->addMenu("调整");
+    auto*live=menu->addMenu("新建调整图层");
+    const std::pair<const char*,const char*> items[]{
+        {"Hue/Saturation","色相/饱和度"},{"Levels","色阶"},{"Curves","曲线"},{"Exposure","曝光度"},
+        {"Gradient Map","渐变映射"},{"Grain","胶片颗粒"},{"Invert","反相"},{"Black & White","黑白"},
+        {"Color Balance","色彩平衡"},{"Gaussian Blur","高斯模糊"},{"Motion Blur","动感模糊"},{"Add Noise","添加杂色"},
+        {"Progressive Blur","渐进模糊"},{"Bloom / Glow","泛光 / 辉光"},{"RGB Split","RGB 分离"}
+    };
+    for(const auto& [rawKind,label]:items){
+        const QString kind=QString::fromUtf8(rawKind);
+        action(menu,QString::fromUtf8(label)+"…",{},[this,kind]{adjust(kind,false);});
+        action(live,QString::fromUtf8(label)+"…",{},[this,kind]{adjust(kind,true);});
     }
-    action(live,"Vignette…",{},[this]{adjust("Vignette",true);});
-    action(live,"Tonal Contrast…",{},[this]{adjust("Tonal Contrast",true);});
-    action(live,"Lens Effects…",{},[this]{adjust("Lens Effects",true);});
-    action(live,"Sharpen…",{},[this]{adjust("Sharpen",true);});
-    action(live,"Reduce Noise…",{},[this]{adjust("Reduce Noise",true);});
-    action(menu,"Edit Adjustment Layer…",{},[this]{if(active()&&!active()->adjustmentJson.empty())adjust({},true,true);});
-    auto*filters=menuBar()->addMenu("&Filters");
-    lastFilterAction_=action(filters,"Last Filter",{},[this]{repeatLastFilter();});
+    action(live,"暗角…",{},[this]{adjust("Vignette",true);});
+    action(live,"色调对比度…",{},[this]{adjust("Tonal Contrast",true);});
+    action(live,"镜头效果…",{},[this]{adjust("Lens Effects",true);});
+    action(live,"锐化…",{},[this]{adjust("Sharpen",true);});
+    action(live,"降噪…",{},[this]{adjust("Reduce Noise",true);});
+    action(menu,"编辑调整图层…",{},[this]{if(active()&&!active()->adjustmentJson.empty())adjust({},true,true);});
+    auto*filters=menuBar()->addMenu("滤镜");
+    lastFilterAction_=action(filters,"上次滤镜",{},[this]{repeatLastFilter();});
     connect(filters,&QMenu::aboutToShow,this,[this]{
         auto* project=current();
-        if(!project||!project->toolState.lastFilterKind)lastFilterAction_->setText("Last Filter");
-        else lastFilterAction_->setText("Last Filter: "+filterKindDisplayName(*project->toolState.lastFilterKind));
+        if(!project||!project->toolState.lastFilterKind)lastFilterAction_->setText("上次滤镜");
+        else lastFilterAction_->setText("上次滤镜："+filterKindDisplayName(*project->toolState.lastFilterKind));
     });
     filters->addSeparator();
-    const struct {const char* name;int kind;} filterItems[]{{"Gaussian Blur",0},{"Progressive Blur",11},{"Motion Blur",1},{"Add Noise",2},{"Lens Correction",3},{"Camera Raw Filter",10},{"Content-Aware Fill",4},{"Vignette",5},{"Bloom",6},{"Tonal Contrast",7},{"Dither",8},{"Scanlines",9},{"RGB Split",12},{"Lens Effects",13},{"Sharpen",14},{"Reduce Noise",17},{"Rim Light",15},{"Volumetric Light",16}};
+    const struct {const char* name;int kind;} filterItems[]{{"高斯模糊",0},{"渐进模糊",11},{"动感模糊",1},{"添加杂色",2},{"镜头校正",3},{"Camera Raw 滤镜",10},{"内容识别填充",4},{"暗角",5},{"泛光",6},{"色调对比度",7},{"抖动",8},{"扫描线",9},{"RGB 分离",12},{"镜头效果",13},{"锐化",14},{"降噪",17},{"边缘光",15},{"体积光",16}};
     for(const auto& item:filterItems)action(filters,QString(item.name)+"…",{},[this,kind=item.kind]{runFilter(kind);});
-    action(filters,"Remove Background…",{},[this]{removeBackground();});
+    action(filters,"移除背景…",{},[this]{removeBackground();});
 }
 void MainWindow::adjust(const QString&kind,bool live,bool existing){
     auto*p=current();auto*l=active();

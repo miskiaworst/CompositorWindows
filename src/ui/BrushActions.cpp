@@ -42,18 +42,18 @@ void MainWindow::applyRememberedBrushPressure(graphics::BrushSessionSettings& se
     settings.pressureOpacity=preferences.value(pressureOpacityKey,false).toBool();
 }
 void MainWindow::setupBrushControls(){
-    auto*bar=addToolBar("Brush Options");bar->setObjectName("brushOptions");
+    auto*bar=addToolBar("画笔选项");bar->setObjectName("brushOptions");
     auto* options=new ui::WrappingToolOptions;options->setObjectName("brushOptionsContents");bar->addWidget(options);
-    options->addControl(ui::makeTitle("Brush","brushTitle"));
-    auto* mode=new ui::SegmentedControl({"Paint","Erase"});mode->setObjectName("brushMode");mode->setAccessibleName("Brush mode");
+    options->addControl(ui::makeTitle("画笔","brushTitle"));
+    auto* mode=new ui::SegmentedControl({"绘制","擦除"});mode->setObjectName("brushMode");mode->setAccessibleName("画笔模式");
     mode->segment(0)->setObjectName("brushModePaint");mode->segment(1)->setObjectName("brushModeErase");
     mode->changed=[this](int index){selectTool(index?Tool::Eraser:Tool::Brush);refreshBrushControls();};
     options->addControl(mode);
-    auto slider=[&](int index){auto* value=ui::makeOptionSlider(index?"brushOpacitySlider":"brushHardnessSlider",index?"Brush opacity slider":"Brush hardness slider",index?100:0,10000);brushSliders_[size_t(index)]=value;return value;};
+    auto slider=[&](int index){auto* value=ui::makeOptionSlider(index?"brushOpacitySlider":"brushHardnessSlider",index?"画笔不透明度滑块":"画笔硬度滑块",index?100:0,10000);brushSliders_[size_t(index)]=value;return value;};
     auto pressureToggle=[&](const char* name,const char* label,const char* key,bool graphics::BrushSessionSettings::*setting){
         auto* button=new QToolButton;
         button->setObjectName(name);
-        button->setText("Pressure");
+        button->setText("压感");
         button->setAccessibleName(label);
         button->setToolTip(label);
         button->setCheckable(true);
@@ -69,13 +69,13 @@ void MainWindow::setupBrushControls(){
         });
         return button;
     };
-    auto* sizePressure=pressureToggle(pressureSizeControl,"Pen pressure for brush size",pressureSizeKey,&graphics::BrushSessionSettings::pressureSize);
-    auto* opacityPressure=pressureToggle(pressureOpacityControl,"Pen pressure for brush opacity",pressureOpacityKey,&graphics::BrushSessionSettings::pressureOpacity);
-    auto*size=ui::makeNumberField(1,2000,40,"Brush diameter");options->addGroup({ui::makeCaption("Size"),size,ui::makeCaption("px"),sizePressure});
-    auto*hardness=ui::makeNumberField(0,100,100,"Brush hardness");options->addGroup({ui::makeCaption("Hardness"),slider(0),hardness,ui::makeCaption("%")});
-    auto*opacity=ui::makeNumberField(1,100,100,"Brush opacity");options->addGroup({ui::makeCaption("Opacity"),slider(1),opacity,ui::makeCaption("%"),opacityPressure});
+    auto* sizePressure=pressureToggle(pressureSizeControl,"压感控制画笔大小",pressureSizeKey,&graphics::BrushSessionSettings::pressureSize);
+    auto* opacityPressure=pressureToggle(pressureOpacityControl,"压感控制画笔不透明度",pressureOpacityKey,&graphics::BrushSessionSettings::pressureOpacity);
+    auto*size=ui::makeNumberField(1,2000,40,"画笔直径");options->addGroup({ui::makeCaption("大小"),size,ui::makeCaption("px"),sizePressure});
+    auto*hardness=ui::makeNumberField(0,100,100,"画笔硬度");options->addGroup({ui::makeCaption("硬度"),slider(0),hardness,ui::makeCaption("%")});
+    auto*opacity=ui::makeNumberField(1,100,100,"画笔不透明度");options->addGroup({ui::makeCaption("不透明度"),slider(1),opacity,ui::makeCaption("%"),opacityPressure});
     const graphics::BrushSessionSettings factory;ui::setScrubDefault(size,factory.radius*2);ui::setScrubDefault(hardness,factory.hardness*100);ui::setScrubDefault(opacity,factory.opacity*100);
-    auto* colorWell=new ui::ColorWell;colorWell->setObjectName("brushColor");colorWell->setAccessibleName("Brush color");options->addGroup({ui::makeCaption("Color"),colorWell});
+    auto* colorWell=new ui::ColorWell;colorWell->setObjectName("brushColor");colorWell->setAccessibleName("画笔颜色");options->addGroup({ui::makeCaption("颜色"),colorWell});
     connect(colorWell,&QAbstractButton::clicked,this,[this]{
         if(stroke_||retouch_||(current()&&current()->maskSelected))return;
         // The same Windows color dialog as Stroke Color, so Pick Screen Color and custom colors are available.
@@ -84,7 +84,7 @@ void MainWindow::setupBrushControls(){
         foreground_=chosen;refreshGradient();refresh(false,false);
     });
     // Windows also lets the brush paint a layer mask, so the editing target stays in the bar after the reference's controls.
-    auto* targetBox=new ui::CapsuleDropdown;targetBox->useGlassPopup();target_=targetBox;target_->addItems({"Image","Mask"});target_->setAccessibleName("Editing target");options->addControl(target_);connect(target_,&QComboBox::currentIndexChanged,this,[this](int i){
+    auto* targetBox=new ui::CapsuleDropdown;targetBox->useGlassPopup();target_=targetBox;target_->addItems({"图像","蒙版"});target_->setAccessibleName("编辑目标");options->addControl(target_);connect(target_,&QComboBox::currentIndexChanged,this,[this](int i){
         if(refreshing_)return;
         if(auto* project=current();project&&project->document&&active())selectLayerTarget(project->active,i==1);
         // Rejected busy/stroke or stale callbacks must show the actual target.

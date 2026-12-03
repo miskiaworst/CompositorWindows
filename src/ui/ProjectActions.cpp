@@ -220,7 +220,7 @@ void MainWindow::initializeProject(EditorProject&project){
         if(!button->defaultAction())connect(button,&QToolButton::clicked,this,[this]{newDialog();});
         button->setToolButtonStyle(Qt::ToolButtonIconOnly);button->setIcon(ui::editorIcon(ui::EditorIcon::Plus));
         if(button->defaultAction())connect(button->defaultAction(),&QAction::changed,button,[button]{button->setIcon(ui::editorIcon(ui::EditorIcon::Plus));});
-        button->setText("+");button->setAccessibleName("New canvas; drop into a new project");button->setToolTip("New canvas · Drop images or layers here for new projects");corner->setAcceptDrops(true);button->setAcceptDrops(true);tabs_->setCornerWidget(corner,Qt::TopRightCorner);
+        button->setText("+");button->setAccessibleName("新建画布；拖放图像到新项目");button->setToolTip("新建画布 · 拖放图像或图层到此处以创建新项目");corner->setAcceptDrops(true);button->setAcceptDrops(true);tabs_->setCornerWidget(corner,Qt::TopRightCorner);
     }
     project.canvas=new NativeCanvas(warp_);
     project.canvas->showPixelGrid=true;
@@ -307,10 +307,10 @@ EditorProject& MainWindow::addEmptyProject(bool reuseEmpty){
     auto*row=new QHBoxLayout;row->addStretch();auto*panel=new QWidget;panel->setObjectName("newCanvasCard");panel->setMaximumWidth(440);
     panel->setStyleSheet(QString("QWidget#newCanvasCard { background: %1; border: 1px solid %2; border-radius: 14px; } QLabel { background: transparent; } QLabel#newCanvasHeading { font-size: 28px; font-weight: 500; margin-bottom: 14px; }").arg(ui::layer_panel::surface,ui::layer_panel::surfaceBorder));
     auto*form=new QFormLayout(panel);form->setContentsMargins(28,28,28,26);form->setVerticalSpacing(14);form->setHorizontalSpacing(18);
-    auto*heading=new QLabel("New canvas");heading->setObjectName("newCanvasHeading");QFont font=heading->font();font.setPointSize(20);heading->setFont(font);form->addRow(heading);
+    auto*heading=new QLabel("新建画布");heading->setObjectName("newCanvasHeading");QFont font=heading->font();font.setPointSize(20);heading->setFont(font);form->addRow(heading);
     auto draft=std::make_shared<NewCanvasDraft>();
-    auto*preset=new ui::CapsuleDropdown;preset->useGlassPopup();preset->setObjectName("newCanvasPreset");preset->setAccessibleName("Canvas preset");
-    preset->addItem("Custom",-1);
+    auto*preset=new ui::CapsuleDropdown;preset->useGlassPopup();preset->setObjectName("newCanvasPreset");preset->setAccessibleName("画布预设");
+    preset->addItem("自定义",-1);
     std::string_view category;int defaultPreset=0;
     for(int entry=0;entry<int(std::size(newCanvasPresets));++entry){
         const auto& item=newCanvasPresets[entry];
@@ -319,31 +319,31 @@ EditorProject& MainWindow::addEmptyProject(bool reuseEmpty){
         if(item.unit==editing::PrintUnit::Pixels&&item.width==1920&&item.height==1080)defaultPreset=preset->count()-1;
     }
     preset->setCurrentIndex(defaultPreset);
-    auto*unit=new ui::CapsuleDropdown;unit->useGlassPopup();unit->setObjectName("newCanvasUnit");unit->setAccessibleName("Canvas units");
-    unit->addItem("Pixels",int(editing::PrintUnit::Pixels));unit->addItem("Inches",int(editing::PrintUnit::Inches));unit->addItem("Centimeters",int(editing::PrintUnit::Centimeters));unit->addItem("Millimeters",int(editing::PrintUnit::Millimeters));
-    auto*resolution=new QSpinBox;resolution->setObjectName("newCanvasResolution");resolution->setAccessibleName("Resolution");resolution->setRange(1,9600);resolution->setValue(72);resolution->setSuffix(" DPI");
-    auto*width=new QDoubleSpinBox;auto*height=new QDoubleSpinBox;width->setObjectName("newCanvasWidth");height->setObjectName("newCanvasHeight");width->setAccessibleName("Width");height->setAccessibleName("Height");
-    auto*background=new ui::CapsuleDropdown;background->useGlassPopup();background->setObjectName("newCanvasBackground");background->setAccessibleName("Background");
-    background->addItem("Transparent",QColor(Qt::transparent));background->addItem("White",QColor(Qt::white));background->addItem("Black",QColor(Qt::black));
+    auto*unit=new ui::CapsuleDropdown;unit->useGlassPopup();unit->setObjectName("newCanvasUnit");unit->setAccessibleName("画布单位");
+    unit->addItem("像素",int(editing::PrintUnit::Pixels));unit->addItem("英寸",int(editing::PrintUnit::Inches));unit->addItem("厘米",int(editing::PrintUnit::Centimeters));unit->addItem("毫米",int(editing::PrintUnit::Millimeters));
+    auto*resolution=new QSpinBox;resolution->setObjectName("newCanvasResolution");resolution->setAccessibleName("分辨率");resolution->setRange(1,9600);resolution->setValue(72);resolution->setSuffix(" DPI");
+    auto*width=new QDoubleSpinBox;auto*height=new QDoubleSpinBox;width->setObjectName("newCanvasWidth");height->setObjectName("newCanvasHeight");width->setAccessibleName("宽度");height->setAccessibleName("高度");
+    auto*background=new ui::CapsuleDropdown;background->useGlassPopup();background->setObjectName("newCanvasBackground");background->setAccessibleName("背景");
+    background->addItem("透明",QColor(Qt::transparent));background->addItem("白色",QColor(Qt::white));background->addItem("黑色",QColor(Qt::black));
     auto*summary=new QLabel;summary->setObjectName("newCanvasSummary");
     if(!first){const auto image=QApplication::clipboard()->image();if(!image.isNull()&&image.width()<=30000&&image.height()<=30000){draft->width=image.width();draft->height=image.height();preset->setCurrentIndex(0);}}
-    form->addRow("Preset",preset);form->addRow("Units",unit);form->addRow("Width",width);form->addRow("Height",height);form->addRow("Resolution",resolution);form->addRow("Background",background);form->addRow(summary);
-    auto*buttons=new QDialogButtonBox;auto*open=buttons->addButton("Open project",QDialogButtonBox::ActionRole);auto*import=buttons->addButton("Import image",QDialogButtonBox::ActionRole);import->setObjectName("welcomeImportImage");auto*create=buttons->addButton("Create canvas",QDialogButtonBox::AcceptRole);create->setObjectName("createCanvas");create->setDefault(true);for(auto*button:{open,import,create})button->setProperty("pill",true);create->setProperty("primary",true);form->addRow(buttons);
+    form->addRow("预设",preset);form->addRow("单位",unit);form->addRow("宽度",width);form->addRow("高度",height);form->addRow("分辨率",resolution);form->addRow("背景",background);form->addRow(summary);
+    auto*buttons=new QDialogButtonBox;auto*open=buttons->addButton("打开项目",QDialogButtonBox::ActionRole);auto*import=buttons->addButton("导入图像",QDialogButtonBox::ActionRole);import->setObjectName("welcomeImportImage");auto*create=buttons->addButton("创建画布",QDialogButtonBox::AcceptRole);create->setObjectName("createCanvas");create->setDefault(true);for(auto*button:{open,import,create})button->setProperty("pill",true);create->setProperty("primary",true);form->addRow(buttons);
     connect(open,&QPushButton::clicked,this,[this]{openProjectDialog();});connect(import,&QPushButton::clicked,this,[this]{importWelcomeImage();});
     // Shows the draft in every control. Typed spin text is rewritten only when requested, so a value being typed is not moved under the caret.
     auto syncNewCanvas=[draft,width,height,summary,background,create](bool rewriteSizes){
         const bool pixelMode=draft->unit==editing::PrintUnit::Pixels;
         const auto shown=[draft](int pixels){return std::round(editing::creationDisplayed(pixels,draft->unit,draft->dpi)*10000)/10000;};
         const char* suffix=pixelMode?" px":draft->unit==editing::PrintUnit::Inches?" in":draft->unit==editing::PrintUnit::Centimeters?" cm":" mm";
-        const char* unitName=pixelMode?"pixels":draft->unit==editing::PrintUnit::Inches?"inches":draft->unit==editing::PrintUnit::Centimeters?"centimeters":"millimeters";
+        const char* unitName=pixelMode?"像素":draft->unit==editing::PrintUnit::Inches?"英寸":draft->unit==editing::PrintUnit::Centimeters?"厘米":"毫米";
         // A preset shows its own print size while its unit and resolution remain selected, because 2480 px is 209.9733 mm at 300 DPI.
         const bool presetSize=draft->preset>=0&&newCanvasPresets[draft->preset].unit==draft->unit&&newCanvasPresets[draft->preset].dpi==draft->dpi;
         const auto sync=[&](QDoubleSpinBox* box,int pixels,double nominal){const QSignalBlocker blocker(box);box->setDecimals(pixelMode?0:4);box->setRange(shown(1),shown(30000));box->setSuffix(suffix);box->setValue(presetSize?nominal:shown(pixels));};
-        if(rewriteSizes){width->setAccessibleName(QString("Width in %1").arg(unitName));height->setAccessibleName(QString("Height in %1").arg(unitName));sync(width,draft->width,presetSize?newCanvasPresets[draft->preset].width:0);sync(height,draft->height,presetSize?newCanvasPresets[draft->preset].height:0);}
+        if(rewriteSizes){width->setAccessibleName(QString("宽度 (%1)").arg(unitName));height->setAccessibleName(QString("高度 (%1)").arg(unitName));sync(width,draft->width,presetSize?newCanvasPresets[draft->preset].width:0);sync(height,draft->height,presetSize?newCanvasPresets[draft->preset].height:0);}
         const bool solid=background->currentData().value<QColor>().alpha()>0;
         const bool fits=!solid||uint64_t(draft->width)*uint64_t(draft->height)<=solidCanvasPixelBudget;
         create->setEnabled(fits);
-        summary->setText(!fits?QStringLiteral("Solid backgrounds are limited to 100 megapixels"):pixelMode?QStringLiteral("sRGB"):QString("%1 × %2 px · sRGB").arg(draft->width).arg(draft->height));
+        summary->setText(!fits?QStringLiteral("纯色背景最大支持 1 亿像素"):pixelMode?QStringLiteral("sRGB"):QString("%1 × %2 px · sRGB").arg(draft->width).arg(draft->height));
     };
     syncNewCanvas(true);
     connect(preset,&QComboBox::currentIndexChanged,[draft,preset,unit,resolution,syncNewCanvas](int index){
