@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Prepare ONNX Runtime 1.30.0 from NuGet
+      - name: Prepare ONNX Runtime 1.30.0 and locked ONNX models
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -41,6 +41,16 @@ jobs:
             }
           }
           $lock | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $lockPath -Encoding utf8
+
+          $portableZip = Join-Path $env:TEMP 'CompositorWindows-1.6.2-portable.zip'
+          $portableDir = Join-Path $env:TEMP 'official-portable'
+          Invoke-WebRequest -Uri 'https://github.com/Cengokill/CompositorWindows/releases/download/v1.6.2/CompositorWindows-1.6.2-portable.zip' -OutFile $portableZip
+          Expand-Archive -Path $portableZip -DestinationPath $portableDir -Force
+          $birefnet = Get-ChildItem -Path $portableDir -Filter 'birefnet-lite.onnx' -Recurse | Select-Object -First 1
+          $depth = Get-ChildItem -Path $portableDir -Filter 'depth-anything-v2-small.onnx' -Recurse | Select-Object -First 1
+          New-Item -ItemType Directory -Force (Join-Path $imaging 'model'), (Join-Path $imaging 'depth-model') | Out-Null
+          Copy-Item -LiteralPath $birefnet.FullName -Destination (Join-Path $imaging 'model\birefnet-lite.onnx') -Force
+          Copy-Item -LiteralPath $depth.FullName -Destination (Join-Path $imaging 'depth-model\depth-anything-v2-small.onnx') -Force
 
       - name: Bootstrap dependencies and models
         shell: pwsh
