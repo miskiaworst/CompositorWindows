@@ -588,10 +588,10 @@ void MainWindow::dropEvent(QDropEvent*event){
     }catch(const std::exception&e){QMessageBox::critical(this,"Import Images",e.what());}
 }
 void MainWindow::setupRecentProjectsMenu(QMenu* file){
-    auto* menu=file->addMenu("Open &Recent");menu->setObjectName("openRecentMenu");
-    auto* clear=new QAction("Clear Menu",menu);clear->setObjectName("clearRecentProjects");
-    const auto* spec=ui::commandSpec("Open Recent","Clear Menu");
-    if(!spec)throw std::logic_error("Clear Menu is not in the command catalog");
+    auto* menu=file->addMenu("最近打开");menu->setObjectName("openRecentMenu");
+    auto* clear=new QAction("清除菜单",menu);clear->setObjectName("clearRecentProjects");
+    const auto* spec=ui::commandSpec("最近打开","清除菜单");
+    if(!spec)throw std::logic_error("清除菜单 is not in the command catalog");
     commands_->bind(clear,*spec,[this]{QSettings settings;ui::clearRecentProjects(settings);},[](const ui::CommandState&){QSettings settings;return !ui::recentProjects(settings).isEmpty();});
     // Rebuilt on every show so moved or deleted folders drop out and the order matches settings.
     connect(menu,&QMenu::aboutToShow,this,[this,menu,clear]{
